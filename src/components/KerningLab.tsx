@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { FOUNDRY_FONT_SPECS, fetchDisplayBuffer } from '../utils/displayMetricsLoader'
 
 const PAIRS = [
-  { text: 'AV', label: 'A + V' },
-  { text: 'To', label: 'T + o' },
-  { text: 'Wa', label: 'W + a' },
-  { text: 'Ty', label: 'T + y' },
+  { text: 'AV', label: 'A + V', units: -194 },
+  { text: 'To', label: 'T + o', units: -217 },
+  { text: 'Wa', label: 'W + a', units: -128 },
+  { text: 'Ty', label: 'T + y', units: -255 },
 ]
 
 /**
@@ -80,7 +80,7 @@ export function KerningLab() {
               {pair.text}
             </div>
             <span className="font-mono-tech text-xs mt-3 text-[var(--ink-muted)]">
-              {pair.label} · {opticalKern ? 'kern: 1' : 'kern: 0'}
+              {pair.label} · {opticalKern ? `${pair.units} u` : '0 u'}
             </span>
           </div>
         ))}
