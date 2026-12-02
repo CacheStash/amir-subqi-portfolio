@@ -21,12 +21,101 @@ import { BezierSpecimen } from './components/BezierSpecimen'
 import { SpecimenWorkbench } from './components/SpecimenWorkbench'
 import { KerningLab } from './components/KerningLab'
 import { GridOverlay } from './components/GridOverlay'
+import { VectorTraceSlider } from './components/VectorTraceSlider'
+import { ScrollManifesto } from './components/ScrollManifesto'
+import { ProjectDrawer, type CaseSheetItem } from './components/ProjectDrawer'
 
 const NAV_ITEMS = [
   { label: 'Foundries', href: '#foundries' },
   { label: 'Tooling', href: '#tooling' },
   { label: 'Practice', href: '#practice' },
   { label: 'Contact', href: '#contact' },
+]
+
+const MARQUEE_ITEMS = [
+  'SUBQI STUDIO',
+  'BOMBASTYPE FOUNDRY',
+  'ROTTEN BANQUET',
+  'KOVANOV',
+  'AXETTAC',
+  'SACRED BRIDGE',
+  'ALSTORIA',
+  'FONTCANVAS',
+  'OPENTYPE KERNING ENGINE',
+  'VECTOR AUTO-TRACER',
+]
+
+const CASE_SHEETS: CaseSheetItem[] = [
+  {
+    id: 'subqi-studio',
+    category: 'INDEPENDENT FOUNDRY',
+    title: 'Subqi Studio',
+    role: 'Founder & Independent Type Designer',
+    year: 'PRESENT',
+    url: 'https://subqi.com',
+    displayUrl: 'subqi.com',
+    glyphWatermark: 'S',
+    summary:
+      'Independent type foundry producing and licensing commercial display and editorial families worldwide on a native zero-dollar serverless architecture — no CMS, zero third-party store bloat.',
+    highlights: [
+      'Original commercial families including Rotten Banquet, Kovanov, and Axettac',
+      'Full-feature OpenType TypeTester built natively so buyers test alternates and ligatures without subsetting',
+      'Cloudflare Workers, R2, Hono & Supabase backend powering licensing, referral tracking, and automated payouts',
+    ],
+    stack: ['Typeface Design', 'OpenType', 'React', 'Cloudflare Workers & R2', 'Supabase'],
+  },
+  {
+    id: 'bombastype',
+    category: 'COLLABORATIVE FOUNDRY',
+    title: 'Bombastype Foundry',
+    role: 'Co-Founder & Type Designer',
+    year: 'PRESENT',
+    url: 'https://bombastype.com',
+    displayUrl: 'bombastype.com',
+    glyphWatermark: 'B',
+    summary:
+      'Collaborative commercial foundry building distinctive typefaces for branding, desktop, and logo systems alongside an in-house affiliate engine for global creators.',
+    highlights: [
+      'Commercial releases including Sacred Bridge and Alstoria',
+      'Custom multi-layer chromatic OpenType TypeTester for instant brand lockup testing',
+      'Dedicated partner & affiliate platform launched at bombastype.com/affiliate',
+    ],
+    stack: ['Typeface Design', 'Branding Systems', 'Chromatic TypeTester', 'Affiliate Engine'],
+  },
+  {
+    id: 'fontcanvas',
+    category: 'CREATIVE SOFTWARE',
+    title: 'FontCanvas',
+    role: 'Creator & Frontend Architect',
+    year: 'ACTIVE',
+    url: 'https://canvas.subqi.com',
+    displayUrl: 'canvas.subqi.com',
+    glyphWatermark: 'F',
+    summary:
+      'Browser-based graphic design editor engineered for type-driven layouts, combining Vector, Bitmap, and Layout workspaces with non-destructive distressed masking layers.',
+    highlights: [
+      'Unified Vector, Bitmap, and Layout workspaces running natively in the browser',
+      'Non-destructive distressed masking layers and procedural graphic effects',
+      'Built with React, TypeScript, Vite, TailwindCSS, and Paper.js for responsive vector manipulation',
+    ],
+    stack: ['React', 'TypeScript', 'Vite', 'TailwindCSS', 'Paper.js'],
+  },
+  {
+    id: 'automation-engines',
+    category: 'FOUNDRY ENGINEERING',
+    title: 'Kerning & Vector Engines',
+    role: 'Creative Technologist',
+    year: 'IN-HOUSE',
+    glyphWatermark: 'K',
+    summary:
+      'Two specialized TypeScript engines automating the slowest bottlenecks in independent type production: optical kerning class generation and sub-pixel raster-to-Bezier tracing.',
+    highlights: [
+      'Automated Font Metrics & Kerning Engine generating OpenType kerning classes for display & script families',
+      'Sub-pixel Vector Auto-Tracing Engine tuned for clean cubic Bezier fitting and sharp corner preservation',
+      'Direct integration into Subqi Studio & Bombastype production pipelines',
+    ],
+    stack: ['TypeScript', 'Contour Geometry', 'OpenType Tables', 'Cubic Bezier Math'],
+  },
 ]
 
 function formatWibTime() {
@@ -48,8 +137,8 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const [wibTime, setWibTime] = useState<string>(formatWibTime)
+  const [activeSheet, setActiveSheet] = useState<CaseSheetItem | null>(null)
 
-  // Sync dark mode class on <html>
   useEffect(() => {
     const root = document.documentElement
     root.classList.toggle('dark', dark)
@@ -59,13 +148,11 @@ export default function App() {
     }
   }, [dark])
 
-  // Update Yogyakarta WIB clock every 30s
   useEffect(() => {
     const id = window.setInterval(() => setWibTime(formatWibTime()), 30_000)
     return () => window.clearInterval(id)
   }, [])
 
-  // Keyboard shortcut: press G to toggle baseline/column grid, Escape to close menu
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
@@ -100,33 +187,31 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)] transition-colors duration-200">
       <GridOverlay visible={showGrid} />
+      <ProjectDrawer item={activeSheet} onClose={() => setActiveSheet(null)} />
 
       {/* Sticky Swiss Header — desktop nav activates at lg (1024px) so 768px tablet never clips */}
       <header className="sticky top-0 z-50 bg-[var(--canvas)]/95 backdrop-blur-sm border-b border-[var(--rule)]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-          {/* Wordmark */}
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
           <a
             href="#top"
             className="inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight text-[var(--ink)] py-2"
           >
             <span className="inline-block w-2.5 h-2.5 bg-[var(--accent)]" aria-hidden="true" />
-            <span>Amir Subqi</span>
+            <span>AMIR SUBQI</span>
           </a>
 
-          {/* Desktop Navigation (lg+) */}
-          <nav aria-label="Primary" className="hidden lg:flex items-center gap-7">
+          <nav aria-label="Primary" className="hidden lg:flex items-center gap-8">
             {NAV_ITEMS.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
-                className="text-sm text-[var(--ink-secondary)] hover:text-[var(--ink)] transition-colors py-2"
+                className="text-sm font-medium text-[var(--ink-secondary)] hover:text-[var(--ink)] transition-colors py-2"
               >
                 {item.label}
               </a>
             ))}
           </nav>
 
-          {/* Utilities */}
           <div className="flex items-center gap-2">
             <span
               className="hidden xl:inline-flex items-center font-mono-tech text-xs text-[var(--ink-muted)] mr-2"
@@ -175,36 +260,36 @@ export default function App() {
         </div>
       </header>
 
-      {/* Mobile & Tablet Navigation Drawer */}
+      {/* Full-Screen Cobalt Proofing Blue Menu Drawer (Mobile & Tablet) */}
       {menuOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Site navigation"
-          className="fixed inset-0 top-16 z-40 lg:hidden bg-[var(--canvas)] border-t border-[var(--rule)] flex flex-col justify-between p-6 sm:p-8 overflow-y-auto"
+          className="fixed inset-0 top-16 z-40 lg:hidden bg-[#0044ff] text-white flex flex-col justify-between p-6 sm:p-10 overflow-y-auto"
         >
-          <nav className="flex flex-col divide-y divide-[var(--rule)] border-b border-[var(--rule)]">
+          <nav className="flex flex-col divide-y divide-white/20 border-b border-white/20">
             {NAV_ITEMS.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
-                className="py-5 text-2xl font-medium tracking-tight text-[var(--ink)] hover:text-[var(--accent)] transition-colors flex items-center justify-between"
+                className="py-6 text-4xl sm:text-5xl font-medium tracking-tight text-white hover:opacity-80 transition-opacity flex items-center justify-between"
               >
                 <span>{item.label}</span>
-                <ArrowUpRight className="w-5 h-5 text-[var(--ink-muted)]" />
+                <ArrowUpRight className="w-7 h-7 opacity-80" />
               </a>
             ))}
           </nav>
 
-          <div className="pt-8 space-y-4">
-            <div className="flex items-center justify-between text-xs font-mono-tech text-[var(--ink-muted)]">
+          <div className="pt-8 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tech text-white/75">
               <span>{PROFILE.location}</span>
-              <span>{wibTime} WIB</span>
+              <span>YGY {wibTime} WIB</span>
             </div>
             <a
               href={`mailto:${PROFILE.email}`}
-              className="inline-flex items-center gap-2 text-sm font-medium text-[var(--accent)] py-2"
+              className="inline-flex items-center gap-2 text-base font-medium text-white underline underline-offset-4 py-1"
             >
               {PROFILE.email}
             </a>
@@ -213,27 +298,32 @@ export default function App() {
       )}
 
       <main id="top">
-        {/* HERO — Asymmetric Swiss Split, Headline & Primary Actions Above the Fold */}
+        {/* HERO — Monumental Neo-Swiss Split with Interactive Multi-Glyph Bezier Plate */}
         <section className="border-b border-[var(--rule)]">
-          <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            {/* Left Editorial Column */}
+          <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-12 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-7 flex flex-col justify-between">
-              <h1 className="text-[2.5rem] sm:text-6xl lg:text-[4.25rem] font-medium tracking-[-0.035em] leading-[1.03] text-[var(--ink)] max-w-[16ch]">
-                Typefaces, marks, and the{' '}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono-tech text-xs text-[var(--ink-muted)] mb-6">
+                <span>SLEMAN, YOGYAKARTA</span>
+                <span>·</span>
+                <span>INDEPENDENT SINCE 2012</span>
+              </div>
+
+              <h1 className="text-[2.85rem] sm:text-6xl lg:text-[5.25rem] font-medium tracking-[-0.04em] leading-[0.98] text-[var(--ink)]">
+                Typefaces,{' '}
                 <span className="font-serif-display italic font-normal text-[var(--accent)]">
-                  tools
-                </span>{' '}
-                that build them.
+                  marks
+                </span>
+                , and the tools that build them.
               </h1>
 
-              <p className="mt-6 text-base sm:text-lg text-[var(--ink-secondary)] max-w-[54ch] leading-relaxed">
+              <p className="mt-7 text-base sm:text-lg text-[var(--ink-secondary)] max-w-[54ch] leading-relaxed">
                 Amir Subqi Setiaji is an independent type designer, brand &amp; logo designer, and
-                creative technologist based in Yogyakarta — running{' '}
+                creative technologist — leading{' '}
                 <a
                   href="https://subqi.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[var(--ink)] underline decoration-[var(--rule)] underline-offset-4 hover:decoration-[var(--accent)]"
+                  className="text-[var(--ink)] font-medium underline decoration-[var(--rule)] underline-offset-4 hover:decoration-[var(--accent)]"
                 >
                   Subqi Studio
                 </a>{' '}
@@ -242,18 +332,17 @@ export default function App() {
                   href="https://bombastype.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[var(--ink)] underline decoration-[var(--rule)] underline-offset-4 hover:decoration-[var(--accent)]"
+                  className="text-[var(--ink)] font-medium underline decoration-[var(--rule)] underline-offset-4 hover:decoration-[var(--accent)]"
                 >
                   Bombastype Foundry
                 </a>
                 .
               </p>
 
-              {/* Primary + Secondary Actions (generous 44px height) */}
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <a
                   href="#foundries"
-                  className="inline-flex items-center gap-2 h-11 px-5 bg-[var(--ink)] text-[var(--canvas)] text-sm font-medium hover:bg-[var(--accent)] hover:text-[var(--on-accent)] transition-colors"
+                  className="inline-flex items-center gap-2 h-12 px-6 bg-[var(--ink)] text-[var(--canvas)] text-sm font-medium hover:bg-[var(--accent)] hover:text-[var(--on-accent)] transition-colors"
                 >
                   Explore Foundries
                   <ArrowUpRight className="w-4 h-4" />
@@ -262,7 +351,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={copyEmail}
-                  className="inline-flex items-center gap-2 h-11 px-5 border border-[var(--rule)] bg-[var(--surface)] text-sm text-[var(--ink)] hover:border-[var(--ink)] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 h-12 px-5 border border-[var(--rule)] bg-[var(--surface)] text-sm text-[var(--ink)] hover:border-[var(--ink)] transition-colors cursor-pointer"
                 >
                   {copied ? (
                     <>
@@ -277,109 +366,126 @@ export default function App() {
                   )}
                 </button>
               </div>
-
-              {/* Compact Swiss Metadata Ledger */}
-              <dl className="mt-10 pt-6 border-t border-[var(--rule)] grid grid-cols-2 sm:grid-cols-3 gap-6 text-sm">
-                <div>
-                  <dt className="font-mono-tech text-xs text-[var(--ink-muted)]">Practice</dt>
-                  <dd className="mt-1 font-medium text-[var(--ink)]">100% Independent</dd>
-                </div>
-                <div>
-                  <dt className="font-mono-tech text-xs text-[var(--ink-muted)]">Active Since</dt>
-                  <dd className="mt-1 font-medium text-[var(--ink)] tabular">2012 — Present</dd>
-                </div>
-                <div className="col-span-2 sm:col-span-1">
-                  <dt className="font-mono-tech text-xs text-[var(--ink-muted)]">Base</dt>
-                  <dd className="mt-1 font-medium text-[var(--ink)]">Sleman, Yogyakarta</dd>
-                </div>
-              </dl>
             </div>
 
-            {/* Right Interactive Bezier Glyph Specimen */}
             <div className="lg:col-span-5">
               <BezierSpecimen />
             </div>
           </div>
         </section>
 
-        {/* FOUNDRIES & TYPE SPECIMEN */}
+        {/* FULL-BLEED KINETIC SPECIMEN RIBBON */}
+        <div
+          className="border-b border-[var(--rule)] bg-[var(--ink)] text-[var(--canvas)] py-3.5 overflow-hidden select-none"
+          aria-hidden="true"
+        >
+          <div className="animate-marquee flex items-center gap-8 font-mono-tech text-xs tracking-wider">
+            {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
+              <span key={idx} className="inline-flex items-center gap-8 shrink-0">
+                <span>{item}</span>
+                <span className="inline-block w-1.5 h-1.5 bg-[var(--accent)]" />
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* SELECTED FOUNDRIES & ARCHITECTURAL POSTER CARDS */}
         <section id="foundries" className="border-b border-[var(--rule)] scroll-mt-16">
-          <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-10 border-b border-[var(--rule)]">
-              <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.025em] text-[var(--ink)]">
-                Foundries &amp; Commercial Releases
+          <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-16 sm:py-24">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-12 border-b border-[var(--rule)]">
+              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-medium tracking-[-0.035em] leading-[1.02] text-[var(--ink)]">
+                Foundries &amp;{' '}
+                <span className="font-serif-display italic font-normal">Flagship</span> Systems
               </h2>
-              <p className="text-sm text-[var(--ink-secondary)] max-w-md">
-                Original type families licensed directly through independent foundry infrastructure
-                and global design marketplaces.
+              <p className="text-sm sm:text-base text-[var(--ink-secondary)] max-w-md">
+                Click any foundry or engineering pillar below to inspect its full deliverables,
+                licensing architecture, and stack.
               </p>
             </div>
 
-            {/* Two Flagship Foundries */}
-            <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[var(--rule)] border-b border-[var(--rule)]">
-              {FOUNDRIES.map((foundry, idx) => (
-                <article
-                  key={foundry.id}
-                  className={`py-8 sm:py-10 ${idx === 0 ? 'md:pr-10' : 'md:pl-10'}`}
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <h3 className="text-2xl font-medium tracking-tight text-[var(--ink)]">
-                        {foundry.name}
-                      </h3>
-                      <p className="text-sm text-[var(--ink-muted)] mt-1">{foundry.role}</p>
-                    </div>
-
-                    <a
-                      href={foundry.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-mono-tech text-xs text-[var(--accent)] border border-[var(--rule)] px-3 h-9 hover:border-[var(--accent)] transition-colors shrink-0"
+            {/* 4 Bold Swiss Architectural Poster Cards (Click to open Slide-Over Sheet) */}
+            <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-5">
+              {CASE_SHEETS.map((sheet, idx) => {
+                const isDarkCard = idx === 0 || idx === 3
+                return (
+                  <button
+                    key={sheet.id}
+                    type="button"
+                    onClick={() => setActiveSheet(sheet)}
+                    className={`group text-left border transition-colors p-7 sm:p-9 relative overflow-hidden flex flex-col justify-between min-h-[290px] sm:min-h-[320px] cursor-pointer ${
+                      isDarkCard
+                        ? 'bg-[#0d0d0c] text-[#f2f0ea] border-[#262522] hover:border-[#4d88ff]'
+                        : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--rule)] hover:border-[var(--accent)]'
+                    }`}
+                  >
+                    {/* Oversized Kinetic Background Glyph Watermark */}
+                    <span
+                      className={`font-serif-display italic text-[13rem] sm:text-[16rem] leading-none absolute -right-4 -bottom-10 select-none pointer-events-none transition-transform duration-500 group-hover:-translate-y-2 group-hover:scale-105 ${
+                        isDarkCard ? 'text-[#4d88ff]/12' : 'text-[var(--accent)]/8'
+                      }`}
+                      aria-hidden="true"
                     >
-                      {foundry.displayUrl}
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
+                      {sheet.glyphWatermark}
+                    </span>
 
-                  <p className="mt-5 text-[var(--ink-secondary)] leading-relaxed">
-                    {foundry.summary}
-                  </p>
-
-                  <ul className="mt-5 space-y-2.5 text-sm text-[var(--ink-secondary)]">
-                    {foundry.highlights.map((item) => (
-                      <li key={item} className="flex items-start gap-2.5">
-                        <span
-                          className="inline-block w-1.5 h-1.5 bg-[var(--accent)] mt-2 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {foundry.accentLink && (
-                    <div className="mt-5 pt-4 border-t border-[var(--rule)]">
-                      <a
-                        href={foundry.accentLink.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 font-mono-tech text-xs text-[var(--ink-secondary)] hover:text-[var(--accent)] transition-colors py-1"
+                    <div className="relative z-10 flex items-center justify-between gap-4">
+                      <span
+                        className={`font-mono-tech text-xs ${
+                          isDarkCard ? 'text-[#4d88ff]' : 'text-[var(--accent)]'
+                        }`}
                       >
-                        Affiliate Program: {foundry.accentLink.label}
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </a>
+                        {sheet.category}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 font-mono-tech text-xs ${
+                          isDarkCard ? 'text-[#a5a298]' : 'text-[var(--ink-muted)]'
+                        }`}
+                      >
+                        {sheet.displayUrl ?? sheet.year}
+                        <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </span>
                     </div>
-                  )}
-                </article>
-              ))}
+
+                    <div className="relative z-10 mt-10">
+                      <h3 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em]">
+                        {sheet.title}
+                      </h3>
+                      <p
+                        className={`mt-3 text-sm sm:text-base max-w-md leading-relaxed ${
+                          isDarkCard ? 'text-[#b5b2a8]' : 'text-[var(--ink-secondary)]'
+                        }`}
+                      >
+                        {sheet.summary}
+                      </p>
+
+                      <div className="mt-6 flex flex-wrap gap-1.5">
+                        {sheet.stack.slice(0, 3).map((tag) => (
+                          <span
+                            key={tag}
+                            className={`font-mono-tech text-[11px] px-2.5 py-1 border ${
+                              isDarkCard
+                                ? 'border-[#2c2b28] bg-[#161614] text-[#c5c2b8]'
+                                : 'border-[var(--rule)] bg-[var(--canvas)] text-[var(--ink-secondary)]'
+                            }`}
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </button>
+                )
+              })}
             </div>
 
-            {/* Interactive Typeface Release Specimen */}
-            <div className="mt-10 sm:mt-12">
-              <div className="flex items-baseline justify-between gap-4 mb-4">
-                <h3 className="text-lg font-medium text-[var(--ink)]">Selected Release Index</h3>
+            {/* Monumental Live Specimen Proof Sheet */}
+            <div className="mt-14">
+              <div className="flex flex-wrap items-baseline justify-between gap-4 mb-4">
+                <h3 className="text-2xl font-medium tracking-tight text-[var(--ink)]">
+                  Live Foundry Proof Sheet
+                </h3>
                 <span className="font-mono-tech text-xs text-[var(--ink-muted)]">
-                  5 commercial families
+                  5 commercial families · Subqi Studio &amp; Bombastype
                 </span>
               </div>
               <SpecimenWorkbench />
@@ -388,7 +494,7 @@ export default function App() {
             {/* Global Distribution Ledger */}
             <div className="mt-10 grid grid-cols-1 md:grid-cols-3 border border-[var(--rule)] divide-y md:divide-y-0 md:divide-x divide-[var(--rule)] bg-[var(--surface)]">
               {DISTRIBUTION_CHANNELS.map((channel) => (
-                <div key={channel.name} className="p-5 sm:p-6 flex flex-col justify-between gap-3">
+                <div key={channel.name} className="p-6 flex flex-col justify-between gap-3">
                   <div>
                     <h4 className="text-base font-medium text-[var(--ink)]">{channel.name}</h4>
                     <p className="mt-2 text-sm text-[var(--ink-secondary)] leading-relaxed">
@@ -412,21 +518,38 @@ export default function App() {
           </div>
         </section>
 
-        {/* CREATIVE TECHNOLOGY & TOOLING */}
+        {/* FULL-BLEED OBSIDIAN SCROLL-SCRUBBED MANIFESTO */}
+        <ScrollManifesto />
+
+        {/* CREATIVE TECHNOLOGY & INTERACTIVE ENGINEERING LABS */}
         <section id="tooling" className="border-b border-[var(--rule)] scroll-mt-16">
-          <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-10 border-b border-[var(--rule)]">
-              <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.025em] text-[var(--ink)]">
-                Creative Technology &amp; Tooling
+          <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-16 sm:py-24">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-12 border-b border-[var(--rule)]">
+              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-medium tracking-[-0.035em] leading-[1.02] text-[var(--ink)]">
+                Creative Tech &amp;{' '}
+                <span className="font-serif-display italic font-normal text-[var(--accent)]">
+                  Engineering
+                </span>{' '}
+                Labs
               </h2>
-              <p className="text-sm text-[var(--ink-secondary)] max-w-md">
-                Browser-based software built to solve real bottlenecks in vector drafting,
-                lettering digitization, and OpenType production.
+              <p className="text-sm sm:text-base text-[var(--ink-secondary)] max-w-md">
+                Interactive demonstrations of the actual browser software and typography automation
+                engines built in-house.
               </p>
             </div>
 
-            {/* Tooling Ledger Rows */}
-            <div className="divide-y divide-[var(--rule)] border-b border-[var(--rule)]">
+            {/* Interactive Before/After Vector Auto-Tracing Comparator */}
+            <div className="mt-10">
+              <VectorTraceSlider />
+            </div>
+
+            {/* Interactive Optical Kerning Lab */}
+            <div className="mt-6">
+              <KerningLab />
+            </div>
+
+            {/* Engineering Index Rows */}
+            <div className="mt-12 divide-y divide-[var(--rule)] border-y border-[var(--rule)]">
               {TOOLING_PROJECTS.map((project) => (
                 <article
                   key={project.id}
@@ -465,27 +588,38 @@ export default function App() {
                 </article>
               ))}
             </div>
-
-            {/* Interactive Optical Kerning Micro-Lab */}
-            <div className="mt-10">
-              <KerningLab />
-            </div>
           </div>
         </section>
 
         {/* PRACTICE, TRAJECTORY & CORE CAPABILITIES */}
         <section id="practice" className="border-b border-[var(--rule)] scroll-mt-16">
-          <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
+          <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-16 sm:py-24">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-              {/* Left Narrative Column */}
               <div className="lg:col-span-5">
-                <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.025em] text-[var(--ink)] leading-tight">
-                  Over a decade of independent craft, zero office jobs.
+                <h2 className="text-4xl sm:text-5xl font-medium tracking-[-0.03em] text-[var(--ink)] leading-[1.05]">
+                  100% self-employed since 2012.
                 </h2>
                 <p className="mt-5 text-[var(--ink-secondary)] leading-relaxed">
-                  Since starting in vocational high school in 2012, every typeface, brand mark, and
-                  software tool has been built independently from Yogyakarta for a global audience.
+                  From international logo contests in vocational high school to operating
+                  independent type foundries and building browser-based design tools — every step
+                  has been built independently from Yogyakarta.
                 </p>
+
+                {/* Foundry Links Quick Bar */}
+                <div className="mt-6 flex flex-wrap gap-2">
+                  {FOUNDRIES.map((f) => (
+                    <a
+                      key={f.id}
+                      href={f.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 font-mono-tech text-xs px-3 h-10 border border-[var(--rule)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+                    >
+                      {f.displayUrl}
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </a>
+                  ))}
+                </div>
 
                 {/* Core Skills 2-Column Ledger */}
                 <div className="mt-10 pt-8 border-t border-[var(--rule)] grid grid-cols-1 sm:grid-cols-2 gap-8">
@@ -511,7 +645,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Curated Education Footnote */}
                 <div className="mt-8 pt-6 border-t border-[var(--rule)] text-sm text-[var(--ink-secondary)] space-y-1.5">
                   <p className="font-mono-tech text-xs text-[var(--ink-muted)]">Background</p>
                   <p>SMK Negeri 7 Yogyakarta — Multimedia</p>
@@ -524,22 +657,21 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Right Trajectory Timeline */}
               <div className="lg:col-span-7 divide-y divide-[var(--rule)] border-t lg:border-t-0 lg:border-l border-[var(--rule)] lg:pl-12">
                 {TRAJECTORY.map((chapter) => (
-                  <article key={chapter.period} className="py-7 first:pt-0">
+                  <article key={chapter.period} className="py-8 first:pt-0">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="font-mono-tech text-sm font-medium text-[var(--accent)]">
+                      <span className="font-mono-tech text-base font-medium text-[var(--accent)]">
                         {chapter.period}
                       </span>
                       <span className="font-mono-tech text-xs text-[var(--ink-muted)]">
                         {chapter.context}
                       </span>
                     </div>
-                    <h3 className="mt-2.5 text-xl font-medium text-[var(--ink)]">
+                    <h3 className="mt-3 text-2xl font-medium tracking-tight text-[var(--ink)]">
                       {chapter.title}
                     </h3>
-                    <p className="mt-2.5 text-[var(--ink-secondary)] leading-relaxed">
+                    <p className="mt-3 text-[var(--ink-secondary)] leading-relaxed">
                       {chapter.summary}
                     </p>
                   </article>
@@ -550,23 +682,27 @@ export default function App() {
         </section>
       </main>
 
-      {/* CONTACT & FOOTER */}
-      <footer id="contact" className="scroll-mt-16 bg-[var(--surface)]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pb-14 border-b border-[var(--rule)]">
+      {/* MONUMENTAL CONTACT & FOOTER */}
+      <footer id="contact" className="scroll-mt-16 bg-[#0d0d0c] text-[#f2f0ea]">
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-20 sm:py-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-16 border-b border-[#262522]">
             <div className="lg:col-span-7">
-              <h2 className="text-3xl sm:text-5xl font-medium tracking-[-0.03em] text-[var(--ink)] leading-[1.08] max-w-[16ch]">
-                Custom type, licensing, or creative tooling.
+              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-medium tracking-[-0.035em] leading-[1.03] max-w-[15ch]">
+                Custom type,{' '}
+                <span className="font-serif-display italic font-normal text-[#4d88ff]">
+                  licensing
+                </span>
+                , or tooling.
               </h2>
-              <p className="mt-4 text-[var(--ink-secondary)] max-w-lg">
+              <p className="mt-5 text-[#a5a298] max-w-lg leading-relaxed">
                 Available for bespoke logotypes, custom typeface commissions, enterprise font
-                licensing, and typographic software collaborations.
+                licensing, and browser-based typographic software collaborations.
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center gap-3">
+              <div className="mt-8 flex flex-wrap items-center gap-3">
                 <a
                   href={`mailto:${PROFILE.email}`}
-                  className="inline-flex items-center gap-2 h-11 px-5 bg-[var(--accent)] text-[var(--on-accent)] text-sm font-medium hover:bg-[var(--accent-hover)] transition-colors"
+                  className="inline-flex items-center gap-2 h-12 px-6 bg-[#4d88ff] text-[#0a0a0a] text-sm font-semibold hover:bg-[#6c9eff] transition-colors"
                 >
                   Email {PROFILE.email}
                   <ArrowUpRight className="w-4 h-4" />
@@ -574,18 +710,21 @@ export default function App() {
                 <button
                   type="button"
                   onClick={copyEmail}
-                  className="inline-flex items-center gap-2 h-11 px-4 border border-[var(--rule)] bg-[var(--canvas)] text-sm text-[var(--ink)] hover:border-[var(--ink)] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 h-12 px-5 border border-[#2c2b28] bg-[#151513] text-sm text-[#f2f0ea] hover:border-[#f2f0ea] transition-colors cursor-pointer"
                 >
-                  {copied ? <Check className="w-4 h-4 text-[var(--accent)]" /> : <Copy className="w-4 h-4 text-[var(--ink-muted)]" />}
+                  {copied ? (
+                    <Check className="w-4 h-4 text-[#4d88ff]" />
+                  ) : (
+                    <Copy className="w-4 h-4 text-[#8a877e]" />
+                  )}
                   <span>{copied ? 'Copied' : 'Copy address'}</span>
                 </button>
               </div>
             </div>
 
-            {/* Verified External Links */}
             <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-8">
               <div>
-                <h3 className="font-mono-tech text-xs text-[var(--ink-muted)] mb-3">
+                <h3 className="font-mono-tech text-xs text-[#7d7a72] mb-3">
                   Platforms &amp; Foundries
                 </h3>
                 <ul className="space-y-1">
@@ -595,10 +734,10 @@ export default function App() {
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-between w-full py-2.5 text-sm text-[var(--ink)] hover:text-[var(--accent)] transition-colors border-b border-[var(--rule)]/60"
+                        className="inline-flex items-center justify-between w-full py-2.5 text-sm text-[#f2f0ea] hover:text-[#4d88ff] transition-colors border-b border-[#262522]"
                       >
                         <span>{link.label}</span>
-                        <ArrowUpRight className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
+                        <ArrowUpRight className="w-3.5 h-3.5 text-[#7d7a72]" />
                       </a>
                     </li>
                   ))}
@@ -606,13 +745,13 @@ export default function App() {
               </div>
 
               <div>
-                <h3 className="font-mono-tech text-xs text-[var(--ink-muted)] mb-3">Index</h3>
+                <h3 className="font-mono-tech text-xs text-[#7d7a72] mb-3">Index</h3>
                 <ul className="space-y-1">
                   {NAV_ITEMS.map((item) => (
                     <li key={item.href}>
                       <a
                         href={item.href}
-                        className="inline-flex items-center w-full py-2.5 text-sm text-[var(--ink-secondary)] hover:text-[var(--ink)] transition-colors border-b border-[var(--rule)]/60"
+                        className="inline-flex items-center w-full py-2.5 text-sm text-[#a5a298] hover:text-[#f2f0ea] transition-colors border-b border-[#262522]"
                       >
                         {item.label}
                       </a>
@@ -623,12 +762,13 @@ export default function App() {
             </div>
           </div>
 
-          {/* Consistent Bottom Bar */}
-          <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono-tech text-[var(--ink-muted)]">
+          <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono-tech text-[#7d7a72]">
             <span>
               © {new Date().getFullYear()} {PROFILE.name} — {PROFILE.role}
             </span>
-            <span>{PROFILE.location} · YGY {wibTime} WIB</span>
+            <span>
+              {PROFILE.location} · YGY {wibTime} WIB
+            </span>
           </div>
         </div>
       </footer>
