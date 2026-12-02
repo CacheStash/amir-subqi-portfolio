@@ -1,218 +1,73 @@
-import { useRef, useState } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { useState } from 'react'
+import { KOVANOV_DATA, type OutlineNode } from '../data/kovanovOutlines'
 
-interface HandlePoint {
-  x: number
-  y: number
-}
+type GlyphKey = 'R' | 'K' | 'S'
 
-type GlyphKey = 'S' | 'A' | 'G'
-
-interface HandlesState {
-  h1: HandlePoint
-  h2: HandlePoint
-  h3: HandlePoint
-  h4: HandlePoint
-}
-
-const PRESETS: Record<
-  GlyphKey,
-  {
-    code: string
-    label: string
-    anchors: { p0: HandlePoint; p1: HandlePoint; p2: HandlePoint; p3: HandlePoint; p4: HandlePoint }
-    handles: HandlesState
-  }
-> = {
-  S: {
-    code: 'U+0053',
-    label: 'Subqi /S',
-    anchors: {
-      p0: { x: 298, y: 122 },
-      p1: { x: 210, y: 66 },
-      p2: { x: 210, y: 220 },
-      p3: { x: 210, y: 374 },
-      p4: { x: 122, y: 318 },
-    },
-    handles: {
-      h1: { x: 118, y: 66 },
-      h2: { x: 112, y: 204 },
-      h3: { x: 308, y: 236 },
-      h4: { x: 302, y: 374 },
-    },
-  },
-  A: {
-    code: 'U+0041',
-    label: 'Amir /A',
-    anchors: {
-      p0: { x: 112, y: 374 },
-      p1: { x: 210, y: 66 },
-      p2: { x: 308, y: 374 },
-      p3: { x: 146, y: 266 },
-      p4: { x: 274, y: 266 },
-    },
-    handles: {
-      h1: { x: 144, y: 240 },
-      h2: { x: 184, y: 132 },
-      h3: { x: 236, y: 132 },
-      h4: { x: 276, y: 240 },
-    },
-  },
-  G: {
-    code: 'U+0047',
-    label: 'Glyph /G',
-    anchors: {
-      p0: { x: 304, y: 126 },
-      p1: { x: 214, y: 66 },
-      p2: { x: 108, y: 220 },
-      p3: { x: 222, y: 374 },
-      p4: { x: 306, y: 234 },
-    },
-    handles: {
-      h1: { x: 124, y: 66 },
-      h2: { x: 108, y: 150 },
-      h3: { x: 108, y: 318 },
-      h4: { x: 314, y: 374 },
-    },
-  },
-}
-
-function toUpm(x: number, y: number) {
-  const upmX = Math.round(((x - 60) / 300) * 700)
-  const upmY = Math.round(((374 - y) / 308) * 720)
-  return { x: upmX, y: upmY }
-}
-
+/**
+ * Shape-based OpenType Node Inspector using real Kovanov SemiBold contours.
+ * Styled after professional font editors: alignment zones, blue corner squares,
+ * green smooth extreme circles, and off-curve Bezier handles.
+ */
 export function BezierSpecimen() {
-  const svgRef = useRef<SVGSVGElement | null>(null)
-  const [glyph, setGlyph] = useState<GlyphKey>('S')
-  const [handles, setHandles] = useState<HandlesState>(PRESETS.S.handles)
-  const [strokeW, setStrokeW] = useState<number>(36)
-  const [activeKey, setActiveKey] = useState<keyof HandlesState | null>(null)
+  const [glyphKey, setGlyphKey] = useState<GlyphKey>('R')
   const [showMetrics, setShowMetrics] = useState(true)
   const [showNodes, setShowNodes] = useState(true)
-  const [hasInteracted, setHasInteracted] = useState(false)
+  const [fillMode, setFillMode] = useState<'outline' | 'solid'>('outline')
+  const [hoveredNode, setHoveredNode] = useState<OutlineNode | null>(null)
 
-  const preset = PRESETS[glyph]
-  const A = preset.anchors
+  const glyph = KOVANOV_DATA.heroGlyphs[glyphKey]
+  const m = KOVANOV_DATA.metrics
 
-  const switchGlyph = (next: GlyphKey) => {
-    setGlyph(next)
-    setHandles(PRESETS[next].handles)
-    setActiveKey(null)
-    setHasInteracted(false)
-  }
+  // Compute clean padded SVG viewBox around the real glyph metrics
+  const padX = 110
+  const vbMinX = -padX
+  const vbWidth = glyph.advance + padX * 2
+  const vbMinY = -m.ascender - 40
+  const vbHeight = m.ascender - m.descender + 80
 
-  const handlePointerDown = (key: keyof HandlesState) => (e: React.PointerEvent<SVGCircleElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId)
-    setActiveKey(key)
-    setHasInteracted(true)
-  }
-
-  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!activeKey || !svgRef.current) return
-    const rect = svgRef.current.getBoundingClientRect()
-    const scaleX = 420 / rect.width
-    const scaleY = 440 / rect.height
-    const rawX = (e.clientX - rect.left) * scaleX
-    const rawY = (e.clientY - rect.top) * scaleY
-    setHandles((prev) => ({
-      ...prev,
-      [activeKey]: {
-        x: Math.round(Math.max(44, Math.min(376, rawX))),
-        y: Math.round(Math.max(36, Math.min(404, rawY))),
-      },
-    }))
-  }
-
-  const handlePointerUp = () => setActiveKey(null)
-
-  const resetHandles = () => {
-    setHandles(preset.handles)
-    setStrokeW(36)
-    setActiveKey(null)
-    setHasInteracted(false)
-  }
-
-  let pathD = ''
-  let tangentPairs: Array<[HandlePoint, HandlePoint]> = []
-
-  if (glyph === 'S') {
-    const hTopRight = { x: 2 * A.p1.x - handles.h1.x, y: handles.h1.y }
-    const hBotLeft = { x: 2 * A.p3.x - handles.h4.x, y: handles.h4.y }
-    pathD = [
-      `M ${A.p0.x} ${A.p0.y}`,
-      `C ${hTopRight.x} ${hTopRight.y}, ${A.p1.x + 56} ${A.p1.y}, ${A.p1.x} ${A.p1.y}`,
-      `C ${handles.h1.x} ${handles.h1.y}, ${handles.h2.x} ${handles.h2.y}, ${A.p2.x} ${A.p2.y}`,
-      `C ${handles.h3.x} ${handles.h3.y}, ${handles.h4.x} ${handles.h4.y}, ${A.p3.x} ${A.p3.y}`,
-      `C ${A.p3.x - 56} ${A.p3.y}, ${hBotLeft.x} ${hBotLeft.y}, ${A.p4.x} ${A.p4.y}`,
-    ].join(' ')
-    tangentPairs = [
-      [A.p1, handles.h1],
-      [A.p2, handles.h2],
-      [A.p2, handles.h3],
-      [A.p3, handles.h4],
-    ]
-  } else if (glyph === 'A') {
-    pathD = [
-      `M ${A.p0.x} ${A.p0.y}`,
-      `C ${handles.h1.x} ${handles.h1.y}, ${handles.h2.x} ${handles.h2.y}, ${A.p1.x} ${A.p1.y}`,
-      `C ${handles.h3.x} ${handles.h3.y}, ${handles.h4.x} ${handles.h4.y}, ${A.p2.x} ${A.p2.y}`,
-      `M ${A.p3.x} ${A.p3.y} L ${A.p4.x} ${A.p4.y}`,
-    ].join(' ')
-    tangentPairs = [
-      [A.p0, handles.h1],
-      [A.p1, handles.h2],
-      [A.p1, handles.h3],
-      [A.p2, handles.h4],
-    ]
-  } else {
-    pathD = [
-      `M ${A.p0.x} ${A.p0.y}`,
-      `C ${A.p0.x - 16} ${A.p1.y}, ${A.p1.x + 52} ${A.p1.y}, ${A.p1.x} ${A.p1.y}`,
-      `C ${handles.h1.x} ${handles.h1.y}, ${handles.h2.x} ${handles.h2.y}, ${A.p2.x} ${A.p2.y}`,
-      `C ${handles.h3.x} ${handles.h3.y}, ${handles.h4.x} ${handles.h4.y}, ${A.p3.x} ${A.p3.y}`,
-      `C ${A.p4.x} ${A.p3.y}, ${A.p4.x} ${A.p4.y + 40}, ${A.p4.x} ${A.p4.y}`,
-      `L 222 ${A.p4.y}`,
-    ].join(' ')
-    tangentPairs = [
-      [A.p1, handles.h1],
-      [A.p2, handles.h2],
-      [A.p2, handles.h3],
-      [A.p3, handles.h4],
-    ]
-  }
-
-  const activePoint = activeKey ? handles[activeKey] : handles.h1
-  const upm = toUpm(activePoint.x, activePoint.y)
+  const smoothCount = glyph.nodes.filter((n) => n.kind === 'smooth').length
+  const cornerCount = glyph.nodes.length - smoothCount
 
   return (
-    <div className="border border-[var(--ink)]/20 bg-[var(--surface)] flex flex-col shadow-[0_24px_60px_-28px_rgba(0,0,0,0.18)]">
-      {/* Top Drafting Bar */}
+    <div className="border border-[var(--ink)]/20 bg-[var(--surface)] flex flex-col shadow-[0_24px_60px_-28px_rgba(0,0,0,0.16)]">
+      {/* Top Font-Editor Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--rule)] bg-[var(--surface-subtle)]/40">
-        {/* Glyph Switcher */}
         <div className="flex items-center gap-1">
-          {(['S', 'A', 'G'] as GlyphKey[]).map((g) => (
+          {(['R', 'K', 'S'] as GlyphKey[]).map((g) => (
             <button
               key={g}
               type="button"
-              onClick={() => switchGlyph(g)}
+              onClick={() => {
+                setGlyphKey(g)
+                setHoveredNode(null)
+              }}
               className={`w-9 h-9 text-xs font-mono-tech font-medium border transition-colors cursor-pointer ${
-                glyph === g
+                glyphKey === g
                   ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]'
                   : 'border-[var(--rule)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--ink)] hover:text-[var(--ink)]'
               }`}
-              aria-label={`Switch interactive glyph to ${g}`}
+              aria-label={`Inspect real Kovanov glyph ${g}`}
             >
               /{g}
             </button>
           ))}
           <span className="ml-2 font-mono-tech text-[11px] text-[var(--ink-muted)] hidden sm:inline">
-            {preset.code}
+            Kovanov · {glyph.code}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setFillMode((v) => (v === 'outline' ? 'solid' : 'outline'))}
+            className={`px-3 h-9 text-xs font-mono-tech border transition-colors cursor-pointer ${
+              fillMode === 'solid'
+                ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]'
+                : 'border-[var(--rule)] text-[var(--ink-secondary)] hover:border-[var(--ink)]'
+            }`}
+          >
+            {fillMode === 'outline' ? 'Outline' : 'Filled'}
+          </button>
           <button
             type="button"
             onClick={() => setShowMetrics((v) => !v)}
@@ -222,7 +77,7 @@ export function BezierSpecimen() {
                 : 'border-[var(--rule)] text-[var(--ink-secondary)] hover:border-[var(--ink)]'
             }`}
           >
-            Metrics
+            Zones
           </button>
           <button
             type="button"
@@ -235,120 +90,142 @@ export function BezierSpecimen() {
           >
             Nodes
           </button>
-          <button
-            type="button"
-            onClick={resetHandles}
-            aria-label="Reset Bezier handles"
-            title="Reset curve"
-            className="w-9 h-9 flex items-center justify-center border border-[var(--rule)] text-[var(--ink-secondary)] hover:border-[var(--ink)] hover:text-[var(--ink)] transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
         </div>
       </div>
 
-      {/* Interactive SVG Drafting Canvas */}
-      <div className="relative bg-[var(--surface)] select-none">
-        {/* Subtle blueprint dot matrix */}
-        <div
-          className="absolute inset-0 pointer-events-none opacity-45"
-          style={{
-            backgroundImage: 'radial-gradient(var(--rule) 1px, transparent 1px)',
-            backgroundSize: '20px 20px',
-          }}
-        />
-
+      {/* Real Shape-Based OpenType Canvas */}
+      <div className="relative bg-[var(--surface)] select-none overflow-hidden">
         <svg
-          ref={svgRef}
-          viewBox="0 0 420 440"
-          className="w-full h-auto block max-h-[380px] sm:max-h-[430px] relative z-10"
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
+          viewBox={`${vbMinX} ${vbMinY} ${vbWidth} ${vbHeight}`}
+          className="w-full h-auto block max-h-[410px] sm:max-h-[450px]"
           role="img"
-          aria-label={`Interactive Bezier glyph specimen for letter ${glyph}. Drag the blue handles to sculpt the curve.`}
+          aria-label={`OpenType contour outline of Kovanov SemiBold letter ${glyphKey} showing nodes at extremes and Bezier handles.`}
         >
+          {/* Alignment Zones & Metric Guides (Glyphs-style warm bands + coral guides) */}
           {showMetrics && (
-            <g className="text-[var(--rule)]" stroke="currentColor" strokeWidth="1">
-              <line x1="210" y1="20" x2="210" y2="420" strokeDasharray="3 4" opacity="0.7" />
-              <line x1="24" y1="66" x2="396" y2="66" />
-              <line x1="24" y1="146" x2="396" y2="146" strokeDasharray="4 4" opacity="0.7" />
-              <line x1="24" y1="220" x2="396" y2="220" strokeDasharray="2 4" opacity="0.55" />
-              <line x1="24" y1="374" x2="396" y2="374" />
-              <line x1="24" y1="414" x2="396" y2="414" strokeDasharray="4 4" opacity="0.55" />
-              <line x1="88" y1="40" x2="88" y2="405" strokeDasharray="2 4" opacity="0.5" />
-              <line x1="332" y1="40" x2="332" y2="405" strokeDasharray="2 4" opacity="0.5" />
+            <g>
+              {/* Warm Overshoot Alignment Zones */}
+              <rect
+                x={vbMinX}
+                y={-m.capHeight - 16}
+                width={vbWidth}
+                height={18}
+                fill="#d6b892"
+                opacity="0.22"
+              />
+              <rect
+                x={vbMinX}
+                y={-m.xHeight - 14}
+                width={vbWidth}
+                height={16}
+                fill="#d6b892"
+                opacity="0.18"
+              />
+              <rect
+                x={vbMinX}
+                y={0}
+                width={vbWidth}
+                height={18}
+                fill="#d6b892"
+                opacity="0.22"
+              />
 
-              <g className="font-mono-tech fill-[var(--ink-muted)]" stroke="none" fontSize="9.5">
-                <text x="26" y="61">CAP 720</text>
-                <text x="26" y="141">X-H 510</text>
-                <text x="26" y="369">BASE 0</text>
-                <text x="26" y="409">DESC -200</text>
-                <text x="340" y="61" textAnchor="start">RSB</text>
+              {/* Horizontal metric hairlines */}
+              <g stroke="var(--rule)" strokeWidth="1.5">
+                <line x1={vbMinX} y1={-m.capHeight} x2={vbMinX + vbWidth} y2={-m.capHeight} />
+                <line x1={vbMinX} y1={-m.xHeight} x2={vbMinX + vbWidth} y2={-m.xHeight} strokeDasharray="6 6" />
+                <line x1={vbMinX} y1={0} x2={vbMinX + vbWidth} y2={0} />
+                <line x1={vbMinX} y1={-m.descender} x2={vbMinX + vbWidth} y2={-m.descender} strokeDasharray="6 6" opacity="0.6" />
+              </g>
+
+              {/* Left & Right Sidebearing Verticals */}
+              <g stroke="#e05a47" strokeWidth="1.5" opacity="0.45">
+                <line x1={0} y1={vbMinY} x2={0} y2={vbMinY + vbHeight} />
+                <line x1={glyph.advance} y1={vbMinY} x2={glyph.advance} y2={vbMinY + vbHeight} />
+              </g>
+
+              {/* Metric Labels */}
+              <g className="font-mono-tech fill-[var(--ink-muted)]" fontSize="22">
+                <text x={vbMinX + 18} y={-m.capHeight - 24}>CAP {m.capHeight}</text>
+                <text x={vbMinX + 18} y={-m.xHeight - 22}>X-H {m.xHeight}</text>
+                <text x={vbMinX + 18} y={42}>BASE 0</text>
+                <text x={glyph.advance + 14} y={-m.capHeight + 24} fill="#e05a47" opacity="0.8">
+                  W {glyph.advance}
+                </text>
               </g>
             </g>
           )}
 
-          {/* Sculptural Letterform */}
+          {/* Real OpenType-PS Compound Contour Shape */}
           <path
-            d={pathD}
-            fill="none"
+            d={glyph.d}
+            fillRule="evenodd"
+            fill={fillMode === 'solid' ? 'var(--ink)' : 'var(--accent-soft)'}
+            fillOpacity={fillMode === 'solid' ? 0.94 : 0.45}
             stroke="var(--ink)"
-            strokeWidth={strokeW}
-            strokeLinecap="butt"
-            strokeLinejoin="round"
+            strokeWidth={fillMode === 'solid' ? 1.5 : 3.2}
+            strokeLinejoin="miter"
           />
 
-          {/* Inner Spine */}
-          {showNodes && (
-            <path d={pathD} fill="none" stroke="var(--accent)" strokeWidth="1.35" opacity="0.9" />
-          )}
-
-          {/* Tangent Arms & Draggable Handles */}
+          {/* Bezier Off-Curve Handles + On-Curve Nodes at Extremes */}
           {showNodes && (
             <g>
-              <g stroke="var(--accent)" strokeWidth="1.25" opacity="0.8">
-                {tangentPairs.map(([anchor, ctrl], i) => (
-                  <line key={i} x1={anchor.x} y1={anchor.y} x2={ctrl.x} y2={ctrl.y} />
-                ))}
-              </g>
-
-              {Object.values(A).map((pt, idx) => (
-                <rect
-                  key={idx}
-                  x={pt.x - 4}
-                  y={pt.y - 4}
-                  width="8"
-                  height="8"
-                  fill="var(--surface)"
-                  stroke="var(--accent)"
-                  strokeWidth="1.75"
-                />
+              {/* Off-curve tangent arms & control circles */}
+              {glyph.handles.map((h, i) => (
+                <g key={i}>
+                  <line
+                    x1={h.ax}
+                    y1={h.ay}
+                    x2={h.hx}
+                    y2={h.hy}
+                    stroke="#8e8b82"
+                    strokeWidth="2"
+                    opacity="0.78"
+                  />
+                  <circle
+                    cx={h.hx}
+                    cy={h.hy}
+                    r="5.5"
+                    fill="var(--surface)"
+                    stroke="#6b6860"
+                    strokeWidth="2"
+                  />
+                </g>
               ))}
 
-              {(Object.keys(handles) as Array<keyof HandlesState>).map((key) => {
-                const pt = handles[key]
-                const isActive = activeKey === key
+              {/* On-curve nodes: Blue Square = Corner, Green Circle = Smooth Extreme */}
+              {glyph.nodes.map((node, i) => {
+                const isHovered = hoveredNode === node
+                if (node.kind === 'smooth') {
+                  return (
+                    <circle
+                      key={i}
+                      cx={node.x}
+                      cy={node.y}
+                      r={isHovered ? 12 : 8.5}
+                      fill={isHovered ? '#16a34a' : 'var(--surface)'}
+                      stroke="#16a34a"
+                      strokeWidth="3"
+                      className="cursor-crosshair transition-all duration-100"
+                      onMouseEnter={() => setHoveredNode(node)}
+                      onMouseLeave={() => setHoveredNode(null)}
+                    />
+                  )
+                }
                 return (
-                  <g key={key}>
-                    <circle
-                      cx={pt.x}
-                      cy={pt.y}
-                      r="19"
-                      fill="transparent"
-                      className="cursor-grab active:cursor-grabbing touch-none"
-                      onPointerDown={handlePointerDown(key)}
-                    />
-                    <circle
-                      cx={pt.x}
-                      cy={pt.y}
-                      r={isActive ? 8 : 6}
-                      fill={isActive ? 'var(--accent)' : 'var(--surface)'}
-                      stroke="var(--accent)"
-                      strokeWidth="2.2"
-                      className="pointer-events-none transition-all duration-75"
-                    />
-                  </g>
+                  <rect
+                    key={i}
+                    x={node.x - (isHovered ? 10 : 7.5)}
+                    y={node.y - (isHovered ? 10 : 7.5)}
+                    width={isHovered ? 20 : 15}
+                    height={isHovered ? 20 : 15}
+                    fill={isHovered ? '#2563eb' : 'var(--surface)'}
+                    stroke="#2563eb"
+                    strokeWidth="3"
+                    className="cursor-crosshair transition-all duration-100"
+                    onMouseEnter={() => setHoveredNode(node)}
+                    onMouseLeave={() => setHoveredNode(null)}
+                  />
                 )
               })}
             </g>
@@ -356,27 +233,14 @@ export function BezierSpecimen() {
         </svg>
       </div>
 
-      {/* Bottom Live Controls & UPM Readout */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-t border-[var(--rule)] bg-[var(--surface-subtle)]/50 font-mono-tech text-xs text-[var(--ink-secondary)]">
-        <label className="flex items-center gap-2">
-          <span>Weight {strokeW}</span>
-          <input
-            type="range"
-            min={14}
-            max={54}
-            value={strokeW}
-            onChange={(e) => setStrokeW(Number(e.target.value))}
-            className="w-20 accent-[var(--accent)] cursor-pointer"
-          />
-        </label>
-
-        <span className="text-[var(--ink-muted)]">
-          {hasInteracted
-            ? activeKey
-              ? `${activeKey.toUpperCase()} (${upm.x}, ${upm.y})`
-              : `Custom (${upm.x}, ${upm.y}) UPM`
-            : 'Drag blue handles to sculpt'}
+      {/* Bottom Telemetry Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-t border-[var(--rule)] bg-[var(--surface-subtle)]/50 font-mono-tech text-xs text-[var(--ink-secondary)]">
+        <span>
+          {hoveredNode
+            ? `${hoveredNode.kind.toUpperCase()} NODE · (${Math.round(hoveredNode.x)}, ${Math.round(-hoveredNode.y)}) UPM`
+            : `${cornerCount} corner · ${smoothCount} extreme smooth · ${glyph.handles.length} handles`}
         </span>
+        <span className="text-[var(--ink-muted)]">Subqi Studio · UPM {m.upm}</span>
       </div>
     </div>
   )

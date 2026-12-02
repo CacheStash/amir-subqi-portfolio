@@ -17,32 +17,25 @@ import {
   TOOLING_PROJECTS,
   TRAJECTORY,
 } from './data/profile'
+import { HeroHeadline } from './components/HeroHeadline'
 import { BezierSpecimen } from './components/BezierSpecimen'
+import { ReactiveMarquee } from './components/ReactiveMarquee'
 import { SpecimenWorkbench } from './components/SpecimenWorkbench'
+import { VariableRoyalGrandeSection } from './components/VariableRoyalGrandeSection'
+import { LayeredBriswoodSection } from './components/LayeredBriswoodSection'
+import { ScrollManifesto } from './components/ScrollManifesto'
+import { VectorTraceSlider } from './components/VectorTraceSlider'
 import { KerningLab } from './components/KerningLab'
 import { GridOverlay } from './components/GridOverlay'
-import { VectorTraceSlider } from './components/VectorTraceSlider'
-import { ScrollManifesto } from './components/ScrollManifesto'
 import { ProjectDrawer, type CaseSheetItem } from './components/ProjectDrawer'
 
 const NAV_ITEMS = [
   { label: 'Foundries', href: '#foundries' },
+  { label: 'Variable', href: '#variable' },
+  { label: 'Layered', href: '#layered' },
   { label: 'Tooling', href: '#tooling' },
   { label: 'Practice', href: '#practice' },
   { label: 'Contact', href: '#contact' },
-]
-
-const MARQUEE_ITEMS = [
-  'SUBQI STUDIO',
-  'BOMBASTYPE FOUNDRY',
-  'ROTTEN BANQUET',
-  'KOVANOV',
-  'AXETTAC',
-  'SACRED BRIDGE',
-  'ALSTORIA',
-  'FONTCANVAS',
-  'OPENTYPE KERNING ENGINE',
-  'VECTOR AUTO-TRACER',
 ]
 
 const CASE_SHEETS: CaseSheetItem[] = [
@@ -56,9 +49,9 @@ const CASE_SHEETS: CaseSheetItem[] = [
     displayUrl: 'subqi.com',
     glyphWatermark: 'S',
     summary:
-      'Independent type foundry producing and licensing commercial display and editorial families worldwide on a native zero-dollar serverless architecture — no CMS, zero third-party store bloat.',
+      'Independent type foundry producing and licensing commercial display, editorial, and variable families worldwide on a native zero-dollar serverless architecture — no CMS bloat.',
     highlights: [
-      'Original commercial families including Rotten Banquet, Kovanov, and Axettac',
+      'Commercial releases including Rotten Banquet, Kovanov, Bilgosia, and Royal Grande Variable',
       'Full-feature OpenType TypeTester built natively so buyers test alternates and ligatures without subsetting',
       'Cloudflare Workers, R2, Hono & Supabase backend powering licensing, referral tracking, and automated payouts',
     ],
@@ -74,13 +67,13 @@ const CASE_SHEETS: CaseSheetItem[] = [
     displayUrl: 'bombastype.com',
     glyphWatermark: 'B',
     summary:
-      'Collaborative commercial foundry building distinctive typefaces for branding, desktop, and logo systems alongside an in-house affiliate engine for global creators.',
+      'Collaborative commercial foundry building layered chromatic and display typefaces for branding, desktop, and logo systems alongside an in-house affiliate engine.',
     highlights: [
-      'Commercial releases including Sacred Bridge and Alstoria',
+      'Commercial releases including Alstoria, Sacred Bridge, and the 5-layer chromatic Briswood family',
       'Custom multi-layer chromatic OpenType TypeTester for instant brand lockup testing',
       'Dedicated partner & affiliate platform launched at bombastype.com/affiliate',
     ],
-    stack: ['Typeface Design', 'Branding Systems', 'Chromatic TypeTester', 'Affiliate Engine'],
+    stack: ['Typeface Design', 'Layered Type', 'Chromatic TypeTester', 'Affiliate Engine'],
   },
   {
     id: 'fontcanvas',
@@ -118,25 +111,11 @@ const CASE_SHEETS: CaseSheetItem[] = [
   },
 ]
 
-function formatWibTime() {
-  try {
-    return new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Asia/Jakarta',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(new Date())
-  } catch {
-    return '--:--'
-  }
-}
-
 export default function App() {
   const [dark, setDark] = useState(false)
   const [showGrid, setShowGrid] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [wibTime, setWibTime] = useState<string>(formatWibTime)
   const [activeSheet, setActiveSheet] = useState<CaseSheetItem | null>(null)
 
   useEffect(() => {
@@ -147,11 +126,6 @@ export default function App() {
       metaTheme.setAttribute('content', dark ? '#0d0d0c' : '#f3f1eb')
     }
   }, [dark])
-
-  useEffect(() => {
-    const id = window.setInterval(() => setWibTime(formatWibTime()), 30_000)
-    return () => window.clearInterval(id)
-  }, [])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -189,7 +163,7 @@ export default function App() {
       <GridOverlay visible={showGrid} />
       <ProjectDrawer item={activeSheet} onClose={() => setActiveSheet(null)} />
 
-      {/* Sticky Swiss Header — desktop nav activates at lg (1024px) so 768px tablet never clips */}
+      {/* Sticky Swiss Header — no clock, desktop nav activates at lg (1024px) */}
       <header className="sticky top-0 z-50 bg-[var(--canvas)]/95 backdrop-blur-sm border-b border-[var(--rule)]">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
           <a
@@ -200,7 +174,7 @@ export default function App() {
             <span>AMIR SUBQI</span>
           </a>
 
-          <nav aria-label="Primary" className="hidden lg:flex items-center gap-8">
+          <nav aria-label="Primary" className="hidden lg:flex items-center gap-7">
             {NAV_ITEMS.map((item) => (
               <a
                 key={item.href}
@@ -213,13 +187,6 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <span
-              className="hidden xl:inline-flex items-center font-mono-tech text-xs text-[var(--ink-muted)] mr-2"
-              title="Local time in Yogyakarta, Indonesia"
-            >
-              YGY {wibTime} WIB
-            </span>
-
             <button
               type="button"
               onClick={() => setShowGrid((v) => !v)}
@@ -274,19 +241,16 @@ export default function App() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
-                className="py-6 text-4xl sm:text-5xl font-medium tracking-tight text-white hover:opacity-80 transition-opacity flex items-center justify-between"
+                className="py-5 text-3xl sm:text-5xl font-medium tracking-tight text-white hover:opacity-80 transition-opacity flex items-center justify-between"
               >
                 <span>{item.label}</span>
-                <ArrowUpRight className="w-7 h-7 opacity-80" />
+                <ArrowUpRight className="w-6 h-6 opacity-80" />
               </a>
             ))}
           </nav>
 
-          <div className="pt-8 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tech text-white/75">
-              <span>{PROFILE.location}</span>
-              <span>YGY {wibTime} WIB</span>
-            </div>
+          <div className="pt-8 space-y-2">
+            <div className="text-xs font-mono-tech text-white/75">{PROFILE.location}</div>
             <a
               href={`mailto:${PROFILE.email}`}
               className="inline-flex items-center gap-2 text-base font-medium text-white underline underline-offset-4 py-1"
@@ -298,7 +262,7 @@ export default function App() {
       )}
 
       <main id="top">
-        {/* HERO — Monumental Neo-Swiss Split with Interactive Multi-Glyph Bezier Plate */}
+        {/* HERO — Optical-Hover Headline + Real Kovanov Shape-Based OpenType Node Editor */}
         <section className="border-b border-[var(--rule)]">
           <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-12 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-7 flex flex-col justify-between">
@@ -308,13 +272,7 @@ export default function App() {
                 <span>INDEPENDENT SINCE 2012</span>
               </div>
 
-              <h1 className="text-[2.85rem] sm:text-6xl lg:text-[5.25rem] font-medium tracking-[-0.04em] leading-[0.98] text-[var(--ink)]">
-                Typefaces,{' '}
-                <span className="font-serif-display italic font-normal text-[var(--accent)]">
-                  marks
-                </span>
-                , and the tools that build them.
-              </h1>
+              <HeroHeadline />
 
               <p className="mt-7 text-base sm:text-lg text-[var(--ink-secondary)] max-w-[54ch] leading-relaxed">
                 Amir Subqi Setiaji is an independent type designer, brand &amp; logo designer, and
@@ -374,22 +332,10 @@ export default function App() {
           </div>
         </section>
 
-        {/* FULL-BLEED KINETIC SPECIMEN RIBBON */}
-        <div
-          className="border-b border-[var(--rule)] bg-[var(--ink)] text-[var(--canvas)] py-3.5 overflow-hidden select-none"
-          aria-hidden="true"
-        >
-          <div className="animate-marquee flex items-center gap-8 font-mono-tech text-xs tracking-wider">
-            {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
-              <span key={idx} className="inline-flex items-center gap-8 shrink-0">
-                <span>{item}</span>
-                <span className="inline-block w-1.5 h-1.5 bg-[var(--accent)]" />
-              </span>
-            ))}
-          </div>
-        </div>
+        {/* SCROLL-REACTIVE DIRECTION-REVERSING MARQUEE */}
+        <ReactiveMarquee />
 
-        {/* SELECTED FOUNDRIES & ARCHITECTURAL POSTER CARDS */}
+        {/* FOUNDRIES & LIVE REAL-FONT PROOF SHEET */}
         <section id="foundries" className="border-b border-[var(--rule)] scroll-mt-16">
           <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-16 sm:py-24">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-12 border-b border-[var(--rule)]">
@@ -403,7 +349,7 @@ export default function App() {
               </p>
             </div>
 
-            {/* 4 Bold Swiss Architectural Poster Cards (Click to open Slide-Over Sheet) */}
+            {/* 4 Swiss Architectural Poster Cards */}
             <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-5">
               {CASE_SHEETS.map((sheet, idx) => {
                 const isDarkCard = idx === 0 || idx === 3
@@ -418,7 +364,6 @@ export default function App() {
                         : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--rule)] hover:border-[var(--accent)]'
                     }`}
                   >
-                    {/* Oversized Kinetic Background Glyph Watermark */}
                     <span
                       className={`font-serif-display italic text-[13rem] sm:text-[16rem] leading-none absolute -right-4 -bottom-10 select-none pointer-events-none transition-transform duration-500 group-hover:-translate-y-2 group-hover:scale-105 ${
                         isDarkCard ? 'text-[#4d88ff]/12' : 'text-[var(--accent)]/8'
@@ -478,14 +423,14 @@ export default function App() {
               })}
             </div>
 
-            {/* Monumental Live Specimen Proof Sheet */}
+            {/* Live Real-Font Foundry Proof Sheet */}
             <div className="mt-14">
               <div className="flex flex-wrap items-baseline justify-between gap-4 mb-4">
                 <h3 className="text-2xl font-medium tracking-tight text-[var(--ink)]">
                   Live Foundry Proof Sheet
                 </h3>
                 <span className="font-mono-tech text-xs text-[var(--ink-muted)]">
-                  5 commercial families · Subqi Studio &amp; Bombastype
+                  Rotten Banquet · Kovanov · Alstoria · Briswood · Bilgosia
                 </span>
               </div>
               <SpecimenWorkbench />
@@ -518,6 +463,12 @@ export default function App() {
           </div>
         </section>
 
+        {/* FULL-BLEED COBALT BLUE SECTION — 2-AXIS ROYAL GRANDE VARIABLE FONT */}
+        <VariableRoyalGrandeSection />
+
+        {/* CHROMATIC LAYERED FONT STACKING — BRISWOOD (5 REAL LAYERS) */}
+        <LayeredBriswoodSection />
+
         {/* FULL-BLEED OBSIDIAN SCROLL-SCRUBBED MANIFESTO */}
         <ScrollManifesto />
 
@@ -533,12 +484,12 @@ export default function App() {
                 Labs
               </h2>
               <p className="text-sm sm:text-base text-[var(--ink-secondary)] max-w-md">
-                Interactive demonstrations of the actual browser software and typography automation
-                engines built in-house.
+                Interactive demonstrations of real contour geometry, nodes at extremes, and optical
+                kerning automation built in-house.
               </p>
             </div>
 
-            {/* Interactive Before/After Vector Auto-Tracing Comparator */}
+            {/* Real Kovanov Solid Block vs Nodes at Extremes Comparator */}
             <div className="mt-10">
               <VectorTraceSlider />
             </div>
@@ -605,7 +556,6 @@ export default function App() {
                   has been built independently from Yogyakarta.
                 </p>
 
-                {/* Foundry Links Quick Bar */}
                 <div className="mt-6 flex flex-wrap gap-2">
                   {FOUNDRIES.map((f) => (
                     <a
@@ -621,7 +571,6 @@ export default function App() {
                   ))}
                 </div>
 
-                {/* Core Skills 2-Column Ledger */}
                 <div className="mt-10 pt-8 border-t border-[var(--rule)] grid grid-cols-1 sm:grid-cols-2 gap-8">
                   <div>
                     <h3 className="font-mono-tech text-xs text-[var(--ink-muted)] mb-3">
@@ -766,9 +715,7 @@ export default function App() {
             <span>
               © {new Date().getFullYear()} {PROFILE.name} — {PROFILE.role}
             </span>
-            <span>
-              {PROFILE.location} · YGY {wibTime} WIB
-            </span>
+            <span>{PROFILE.location}</span>
           </div>
         </div>
       </footer>
