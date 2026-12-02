@@ -111,7 +111,7 @@ export function ScrollManifesto() {
         <div className="mt-14 pt-8 border-t border-[#262522] grid grid-cols-1 sm:grid-cols-3 gap-6 text-sm">
           <div>
             <span className="font-mono-tech text-xs text-[#7d7a72] block">ARCHITECTURE</span>
-            <p className="mt-1.5 text-[#d8d5cc]">Zero-dollar native storefronts — no CMS bloat.</p>
+            <p className="mt-1.5 text-[#d8d5cc]">Native serverless storefronts — built from scratch, no CMS bloat.</p>
           </div>
           <div>
             <span className="font-mono-tech text-xs text-[#7d7a72] block">FOUNDRIES</span>

@@ -39,7 +39,7 @@ export const FOUNDRIES: FoundryInfo[] = [
       'Independent type foundry built natively with zero CMS bloat — producing and licensing commercial typeface families for global branding, editorial, and display work.',
     highlights: [
       'Commercial releases including Rotten Banquet, Kovanov, Bilgosia, and Royal Grande Variable',
-      'Zero-dollar serverless architecture (Cloudflare Workers/R2, Hono, Supabase) with full-feature OpenType previews and automated payouts',
+      'Native serverless architecture (Cloudflare Workers/R2, Hono, Supabase) with full-feature OpenType previews and automated payouts',
     ],
   },
   {

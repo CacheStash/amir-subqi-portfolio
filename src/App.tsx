@@ -51,7 +51,7 @@ const CASE_SHEETS: CaseSheetItem[] = [
     displayUrl: 'subqi.com',
     glyphWatermark: 'S',
     summary:
-      'Independent type foundry producing and licensing commercial display, editorial, and variable families worldwide on a native zero-dollar serverless architecture — no CMS bloat.',
+      'Independent type foundry producing and licensing commercial display, editorial, and variable families worldwide on a native serverless architecture — no CMS bloat.',
     highlights: [
       'Commercial releases including Rotten Banquet, Kovanov, Bilgosia, and Royal Grande Variable',
       'Full-feature OpenType TypeTester built natively so buyers test alternates and ligatures without subsetting',

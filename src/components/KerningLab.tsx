@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react'
 import { FOUNDRY_FONT_SPECS, fetchDisplayBuffer } from '../utils/displayMetricsLoader'
 
 const PAIRS = [
-  { left: 'A', right: 'V', kern: -68 },
-  { left: 'T', right: 'o', kern: -46 },
-  { left: 'W', right: 'a', kern: -52 },
-  { left: 'T', right: 'y', kern: -42 },
+  { text: 'AV', label: 'A + V' },
+  { text: 'To', label: 'T + o' },
+  { text: 'Wa', label: 'W + a' },
+  { text: 'Ty', label: 'T + y' },
 ]
 
 /**
- * Optical Kerning Pass rendered in Amir's real Kovanov typeface (loaded in RAM).
+ * Optical Kerning Pass using Kovanov Bold (OpenType-PS) native GPOS kern table.
+ * Compares raw unkerned metrics ("kern" 0) against Kovanov's native optical kerning ("kern" 1).
  */
 export function KerningLab() {
   const [opticalKern, setOpticalKern] = useState(true)
@@ -30,10 +31,10 @@ export function KerningLab() {
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--rule)]">
         <div>
           <h3 className="text-base font-medium text-[var(--ink)]">
-            Optical Kerning Pass · Kovanov
+            Optical Kerning Pass · Kovanov OpenType-PS
           </h3>
           <p className="text-sm text-[var(--ink-secondary)] mt-0.5">
-            Toggle raw bounding-box spacing against optical pair compensation in Kovanov.
+            Toggle unkerned raw metrics against Kovanov&apos;s native OpenType GPOS kerning table.
           </p>
         </div>
 
@@ -47,7 +48,7 @@ export function KerningLab() {
                 : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
             }`}
           >
-            Raw Metrics
+            Kern Off
           </button>
           <button
             type="button"
@@ -58,38 +59,31 @@ export function KerningLab() {
                 : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
             }`}
           >
-            Optical Kern
+            Native GPOS Kern
           </button>
         </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--rule)] pt-5">
-        {PAIRS.map((pair) => {
-          const marginEm = opticalKern ? `${pair.kern / 1000}em` : '0.03em'
-          return (
-            <div key={`${pair.left}${pair.right}`} className="py-3 sm:py-2 px-3 flex flex-col items-center">
-              <div
-                style={{
-                  fontFamily: `'${FOUNDRY_FONT_SPECS.kovanov.family}', Georgia, serif`,
-                  opacity: ready ? 1 : 0.4,
-                }}
-                className="text-5xl sm:text-6xl text-[var(--ink)] leading-none select-none flex items-baseline transition-opacity"
-                aria-label={`Kerning pair ${pair.left}${pair.right} in Kovanov`}
-              >
-                <span className="border-x border-dashed border-[var(--rule)] px-0.5">{pair.left}</span>
-                <span
-                  className="border-x border-dashed border-[var(--accent)]/50 px-0.5 transition-[margin] duration-200"
-                  style={{ marginLeft: marginEm }}
-                >
-                  {pair.right}
-                </span>
-              </div>
-              <span className="font-mono-tech text-xs mt-3 text-[var(--ink-muted)]">
-                {opticalKern ? `${pair.kern} u` : '0 u'}
-              </span>
+        {PAIRS.map((pair) => (
+          <div key={pair.text} className="py-4 sm:py-3 px-3 flex flex-col items-center">
+            <div
+              style={{
+                fontFamily: `'${FOUNDRY_FONT_SPECS.kovanov.family}', Georgia, serif`,
+                fontKerning: opticalKern ? 'normal' : 'none',
+                fontFeatureSettings: opticalKern ? '"kern" 1' : '"kern" 0',
+                opacity: ready ? 1 : 0.4,
+              }}
+              className="text-5xl sm:text-6xl text-[var(--ink)] leading-none select-none transition-opacity"
+              aria-label={`Kerning pair ${pair.text} in Kovanov`}
+            >
+              {pair.text}
             </div>
-          )
-        })}
+            <span className="font-mono-tech text-xs mt-3 text-[var(--ink-muted)]">
+              {pair.label} · {opticalKern ? 'kern: 1' : 'kern: 0'}
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   )
