@@ -107,11 +107,39 @@
   animation-play-state: paused;
 }
 
+@keyframes orb-drift-slow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-48px, 38px, 0) scale(1.08);
+  }
+}
+
+@keyframes orb-drift-reverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(52px, -42px, 0) scale(1.1);
+  }
+}
+
+.animate-orb-slow {
+  animation: orb-drift-slow 18s ease-in-out infinite;
+}
+
+.animate-orb-reverse {
+  animation: orb-drift-reverse 22s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .animate-marquee {
+  .animate-marquee,
+  .animate-orb-slow,
+  .animate-orb-reverse {
     animation: none;
   }
   *,

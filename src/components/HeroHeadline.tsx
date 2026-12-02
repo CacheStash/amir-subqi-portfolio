@@ -90,7 +90,7 @@ export function HeroHeadline() {
       {LINES.map((line, lineIdx) => {
         const txPct = (line.drift * scrollShift * 5.2).toFixed(2)
         return (
-          <span key={lineIdx} className="block overflow-hidden py-0.5">
+          <span key={lineIdx} className="block overflow-x-clip overflow-y-visible pb-[0.16em] -mb-[0.14em]">
             <span
               style={{ transform: `translate3d(${txPct}%, 0, 0)` }}
               className="inline-flex flex-wrap items-center gap-x-[0.22em] gap-y-2 will-change-transform transition-transform duration-75"

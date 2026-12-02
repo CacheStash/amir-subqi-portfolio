@@ -18,6 +18,7 @@ import {
   TRAJECTORY,
 } from './data/profile'
 import { Preloader } from './components/Preloader'
+import { AmbientGlassOrbs } from './components/AmbientGlassOrbs'
 import { DynamicCursorField } from './components/DynamicCursorField'
 import { HeroHeadline } from './components/HeroHeadline'
 import { BezierSpecimen } from './components/BezierSpecimen'
@@ -112,7 +113,7 @@ const CASE_SHEETS: CaseSheetItem[] = [
 ]
 
 export default function App() {
-  const [dark, setDark] = useState(false)
+  const [dark, setDark] = useState(true)
   const [showGrid, setShowGrid] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -159,14 +160,15 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)] transition-colors duration-200">
+    <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)] transition-colors duration-200 relative">
+      <AmbientGlassOrbs dark={dark} />
       <Preloader />
       <DynamicCursorField />
       <GridOverlay visible={showGrid} />
       <ProjectDrawer item={activeSheet} onClose={() => setActiveSheet(null)} />
 
       {/* Sticky Swiss Header — no clock, desktop nav activates at lg (1024px) */}
-      <header className="sticky top-0 z-50 bg-[var(--canvas)]/95 backdrop-blur-sm border-b border-[var(--rule)]">
+      <header className="sticky top-0 z-50 bg-[var(--canvas)]/80 backdrop-blur-md border-b border-[var(--rule)]">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
           <a
             href="#top"
@@ -263,7 +265,7 @@ export default function App() {
         </div>
       )}
 
-      <main id="top">
+      <main id="top" className="relative z-10">
         {/* HERO — Optical-Hover Headline + Real Kovanov Shape-Based OpenType Node Editor */}
         <section className="border-b border-[var(--rule)]">
           <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-12 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
