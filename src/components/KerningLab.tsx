@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { FOUNDRY_FONT_SPECS, fetchDisplayBuffer } from '../utils/displayMetricsLoader'
 
 const PAIRS = [
   { left: 'A', right: 'V', kern: -68 },
@@ -7,16 +8,32 @@ const PAIRS = [
   { left: 'T', right: 'y', kern: -42 },
 ]
 
+/**
+ * Optical Kerning Pass rendered in Amir's real Kovanov typeface (loaded in RAM).
+ */
 export function KerningLab() {
   const [opticalKern, setOpticalKern] = useState(true)
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    let mounted = true
+    fetchDisplayBuffer(FOUNDRY_FONT_SPECS.kovanov).then(() => {
+      if (mounted) setReady(true)
+    })
+    return () => {
+      mounted = false
+    }
+  }, [])
 
   return (
     <div className="border border-[var(--rule)] bg-[var(--surface)] p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--rule)]">
         <div>
-          <h3 className="text-base font-medium text-[var(--ink)]">Optical Kerning Pass</h3>
+          <h3 className="text-base font-medium text-[var(--ink)]">
+            Optical Kerning Pass · Kovanov
+          </h3>
           <p className="text-sm text-[var(--ink-secondary)] mt-0.5">
-            Toggle raw bounding-box spacing against optical pair compensation.
+            Toggle raw bounding-box spacing against optical pair compensation in Kovanov.
           </p>
         </div>
 
@@ -52,8 +69,12 @@ export function KerningLab() {
           return (
             <div key={`${pair.left}${pair.right}`} className="py-3 sm:py-2 px-3 flex flex-col items-center">
               <div
-                className="font-serif-display text-5xl sm:text-6xl text-[var(--ink)] leading-none select-none flex items-baseline"
-                aria-label={`Kerning pair ${pair.left}${pair.right}`}
+                style={{
+                  fontFamily: `'${FOUNDRY_FONT_SPECS.kovanov.family}', Georgia, serif`,
+                  opacity: ready ? 1 : 0.4,
+                }}
+                className="text-5xl sm:text-6xl text-[var(--ink)] leading-none select-none flex items-baseline transition-opacity"
+                aria-label={`Kerning pair ${pair.left}${pair.right} in Kovanov`}
               >
                 <span className="border-x border-dashed border-[var(--rule)] px-0.5">{pair.left}</span>
                 <span

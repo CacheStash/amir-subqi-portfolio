@@ -17,12 +17,12 @@ export function VectorTraceSlider() {
   const totalNodes = word.glyphs.reduce((sum, g) => sum + g.nodes.length, 0)
   const totalHandles = word.glyphs.reduce((sum, g) => sum + g.handles.length, 0)
 
-  // Generous framing around SUBQI so the full sweeping Q tail & Bezier handles never clip
+  // Symmetrical framing around KOVANOV (zero descenders -> 100% balanced, never clipped)
   const padX = 240
   const vbMinX = -padX
   const vbWidth = word.totalWidth + padX * 2
-  const vbMinY = -m.capHeight - 165
-  const vbHeight = m.capHeight + 430
+  const vbMinY = -m.capHeight - 140
+  const vbHeight = m.capHeight + 280
 
   const updateFromClientX = (clientX: number) => {
     if (!containerRef.current) return

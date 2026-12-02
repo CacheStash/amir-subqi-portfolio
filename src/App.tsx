@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+  ArrowUp,
   ArrowUpRight,
   Check,
   Copy,
@@ -16,6 +17,10 @@ import {
   PROFILE,
   TRAJECTORY,
 } from './data/profile'
+import { KOVANOV_DATA } from './data/kovanovOutlines'
+import { Preloader } from './components/Preloader'
+import { HalftoneTrail } from './components/HalftoneTrail'
+import { HalftoneDivider } from './components/HalftoneDivider'
 import { HeroHeadline } from './components/HeroHeadline'
 import { BezierSpecimen } from './components/BezierSpecimen'
 import { ReactiveMarquee } from './components/ReactiveMarquee'
@@ -157,6 +162,8 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)] transition-colors duration-200">
+      <Preloader />
+      <HalftoneTrail />
       <GridOverlay visible={showGrid} />
       <ProjectDrawer item={activeSheet} onClose={() => setActiveSheet(null)} />
 
@@ -449,11 +456,17 @@ export default function App() {
           </div>
         </section>
 
+        {/* HALFTONE TRANSITION -> COBALT BLUE VARIABLE SECTION */}
+        <HalftoneDivider fromBg={dark ? '#0d0d0c' : '#f3f1eb'} toColor="#0044ff" />
+
         {/* FULL-BLEED COBALT BLUE SECTION — 2-AXIS ROYAL GRANDE VARIABLE FONT */}
         <VariableRoyalGrandeSection />
 
         {/* CHROMATIC LAYERED FONT STACKING — BRISWOOD (5 REAL LAYERS) */}
         <LayeredBriswoodSection />
+
+        {/* HALFTONE TRANSITION -> OBSIDIAN MANIFESTO */}
+        <HalftoneDivider fromBg="#0f291c" toColor="#0d0d0c" />
 
         {/* FULL-BLEED OBSIDIAN SCROLL-SCRUBBED MANIFESTO */}
         <ScrollManifesto />
@@ -576,83 +589,112 @@ export default function App() {
         </section>
       </main>
 
-      {/* MONUMENTAL CONTACT & FOOTER */}
-      <footer id="contact" className="scroll-mt-16 bg-[#0d0d0c] text-[#f2f0ea]">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-20 sm:py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-16 border-b border-[#262522]">
-            <div className="lg:col-span-7">
-              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-medium tracking-[-0.035em] leading-[1.03] max-w-[15ch]">
-                Custom type,{' '}
-                <span className="font-serif-display italic font-normal text-[#4d88ff]">
-                  licensing
-                </span>
-                , or marks.
-              </h2>
-              <p className="mt-5 text-[#a5a298] max-w-lg leading-relaxed">
-                Available for bespoke logotypes, custom typeface commissions, and enterprise font
-                licensing via Subqi Studio and Bombastype Foundry.
-              </p>
+      {/* MONUMENTAL BOLD "LET'S TALK" CONTACT SECTION & FOOTER */}
+      <footer
+        id="contact"
+        className="scroll-mt-16 bg-[#0d0d0c] text-[#f2f0ea] relative overflow-hidden border-t border-[#262522]"
+      >
+        {/* Subtle Oversized Kovanov /S Watermark */}
+        <svg
+          aria-hidden="true"
+          viewBox="-40 -760 790 840"
+          className="pointer-events-none select-none absolute left-1/2 -translate-x-1/2 -bottom-[14vw] w-[min(56vw,640px)] h-auto opacity-[0.06]"
+        >
+          <path d={KOVANOV_DATA.heroGlyphs.S.d} fillRule="evenodd" fill="#4d88ff" />
+        </svg>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <a
-                  href={`mailto:${PROFILE.email}`}
-                  className="inline-flex items-center gap-2 h-12 px-6 bg-[#4d88ff] text-[#0a0a0a] text-sm font-semibold hover:bg-[#6c9eff] transition-colors"
-                >
-                  Email {PROFILE.email}
-                  <ArrowUpRight className="w-4 h-4" />
-                </a>
-                <button
-                  type="button"
-                  onClick={copyEmail}
-                  className="inline-flex items-center gap-2 h-12 px-5 border border-[#2c2b28] bg-[#151513] text-sm text-[#f2f0ea] hover:border-[#f2f0ea] transition-colors cursor-pointer"
-                >
-                  {copied ? (
-                    <Check className="w-4 h-4 text-[#4d88ff]" />
-                  ) : (
-                    <Copy className="w-4 h-4 text-[#8a877e]" />
-                  )}
-                  <span>{copied ? 'Copied' : 'Copy address'}</span>
-                </button>
-              </div>
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-28 pb-12 relative z-10">
+          {/* Centered Eyebrow & Giant Slot-Roll "LET'S TALK" CTA */}
+          <div className="flex flex-col items-center text-center pb-16 sm:pb-24 border-b border-[#262522]">
+            <p className="inline-flex items-center gap-2.5 font-mono-tech text-xs sm:text-sm text-[#8a877e] mb-6">
+              <span className="inline-block w-2 h-2 rounded-full bg-[#4d88ff]" />
+              <span>Custom typefaces, brand marks, or enterprise licensing?</span>
+            </p>
+
+            {/* Giant Vertical Slot-Roll CTA */}
+            <a
+              href={`mailto:${PROFILE.email}`}
+              aria-label={`Let's talk — email ${PROFILE.email}`}
+              className="group relative inline-block overflow-hidden h-[1.02em] text-[clamp(3.6rem,13.5vw,13.5rem)] font-semibold tracking-[-0.04em] leading-[1.02] uppercase select-none"
+            >
+              <span className="block transition-transform duration-500 ease-[cubic-bezier(0.83,0,0.17,1)] group-hover:-translate-y-1/2">
+                <span className="block h-[1.02em]">
+                  <span className="text-[#f2f0ea]">LET&apos;S </span>
+                  <span className="text-[#4d88ff]">TALK</span>
+                </span>
+                <span className="block h-[1.02em] text-[#4d88ff]" aria-hidden="true">
+                  LET&apos;S TALK
+                </span>
+              </span>
+            </a>
+
+            {/* Email with animated underline wipe + quick Copy */}
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              <a
+                href={`mailto:${PROFILE.email}`}
+                className="group relative text-base sm:text-xl font-medium text-[#d8d5cc] hover:text-[#4d88ff] transition-colors py-1"
+              >
+                <span>{PROFILE.email}</span>
+                <span className="absolute left-0 right-0 bottom-0 h-px bg-[#4d88ff] origin-right scale-x-0 group-hover:origin-left group-hover:scale-x-100 transition-transform duration-500" />
+              </a>
+
+              <button
+                type="button"
+                onClick={copyEmail}
+                className="inline-flex items-center gap-1.5 h-10 px-4 border border-[#2c2b28] bg-[#151513] text-xs font-mono-tech text-[#d8d5cc] hover:border-[#4d88ff] hover:text-white transition-colors cursor-pointer"
+              >
+                {copied ? (
+                  <Check className="w-3.5 h-3.5 text-[#4d88ff]" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5 text-[#8a877e]" />
+                )}
+                <span>{copied ? 'Copied' : 'Copy'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 3-Column Meta Row: Index, Foundries (Subqi & Bombastype only), & Back-to-Top Circle */}
+          <div className="py-12 grid grid-cols-1 sm:grid-cols-3 gap-8 items-start border-b border-[#262522]">
+            <div>
+              <h3 className="font-mono-tech text-xs text-[#7d7a72] mb-3">Index</h3>
+              <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#b5b2a8]">
+                {NAV_ITEMS.map((item) => (
+                  <li key={item.href}>
+                    <a href={item.href} className="hover:text-white transition-colors py-1 inline-block">
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-8">
-              <div>
-                <h3 className="font-mono-tech text-xs text-[#7d7a72] mb-3">
-                  Platforms &amp; Foundries
-                </h3>
-                <ul className="space-y-1">
-                  {PROFILE.links.map((link) => (
-                    <li key={link.url}>
-                      <a
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center justify-between w-full py-2.5 text-sm text-[#f2f0ea] hover:text-[#4d88ff] transition-colors border-b border-[#262522]"
-                      >
-                        <span>{link.label}</span>
-                        <ArrowUpRight className="w-3.5 h-3.5 text-[#7d7a72]" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            <div>
+              <h3 className="font-mono-tech text-xs text-[#7d7a72] mb-3">Foundries</h3>
+              <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#f2f0ea]">
+                {PROFILE.links.map((link) => (
+                  <li key={link.url}>
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 hover:text-[#4d88ff] transition-colors py-1"
+                    >
+                      <span>{link.label}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5 text-[#7d7a72]" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-              <div>
-                <h3 className="font-mono-tech text-xs text-[#7d7a72] mb-3">Index</h3>
-                <ul className="space-y-1">
-                  {NAV_ITEMS.map((item) => (
-                    <li key={item.href}>
-                      <a
-                        href={item.href}
-                        className="inline-flex items-center w-full py-2.5 text-sm text-[#a5a298] hover:text-[#f2f0ea] transition-colors border-b border-[#262522]"
-                      >
-                        {item.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            <div className="flex sm:justify-end">
+              <a
+                href="#top"
+                aria-label="Back to top"
+                className="w-14 h-14 rounded-full border border-[#2c2b28] bg-[#151513] flex items-center justify-center text-[#f2f0ea] hover:border-[#4d88ff] hover:bg-[#4d88ff] hover:text-[#0a0a0a] transition-colors"
+              >
+                <ArrowUp className="w-5 h-5" />
+              </a>
             </div>
           </div>
 
