@@ -17,10 +17,8 @@ import {
   PROFILE,
   TRAJECTORY,
 } from './data/profile'
-import { KOVANOV_DATA } from './data/kovanovOutlines'
 import { Preloader } from './components/Preloader'
-import { HalftoneTrail } from './components/HalftoneTrail'
-import { HalftoneDivider } from './components/HalftoneDivider'
+import { DynamicCursorField } from './components/DynamicCursorField'
 import { HeroHeadline } from './components/HeroHeadline'
 import { BezierSpecimen } from './components/BezierSpecimen'
 import { ReactiveMarquee } from './components/ReactiveMarquee'
@@ -163,7 +161,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)] transition-colors duration-200">
       <Preloader />
-      <HalftoneTrail />
+      <DynamicCursorField />
       <GridOverlay visible={showGrid} />
       <ProjectDrawer item={activeSheet} onClose={() => setActiveSheet(null)} />
 
@@ -456,17 +454,11 @@ export default function App() {
           </div>
         </section>
 
-        {/* HALFTONE TRANSITION -> COBALT BLUE VARIABLE SECTION */}
-        <HalftoneDivider fromBg={dark ? '#0d0d0c' : '#f3f1eb'} toColor="#0044ff" />
-
         {/* FULL-BLEED COBALT BLUE SECTION — 2-AXIS ROYAL GRANDE VARIABLE FONT */}
         <VariableRoyalGrandeSection />
 
         {/* CHROMATIC LAYERED FONT STACKING — BRISWOOD (5 REAL LAYERS) */}
         <LayeredBriswoodSection />
-
-        {/* HALFTONE TRANSITION -> OBSIDIAN MANIFESTO */}
-        <HalftoneDivider fromBg="#0f291c" toColor="#0d0d0c" />
 
         {/* FULL-BLEED OBSIDIAN SCROLL-SCRUBBED MANIFESTO */}
         <ScrollManifesto />
@@ -594,15 +586,6 @@ export default function App() {
         id="contact"
         className="scroll-mt-16 bg-[#0d0d0c] text-[#f2f0ea] relative overflow-hidden border-t border-[#262522]"
       >
-        {/* Subtle Oversized Kovanov /S Watermark */}
-        <svg
-          aria-hidden="true"
-          viewBox="-40 -760 790 840"
-          className="pointer-events-none select-none absolute left-1/2 -translate-x-1/2 -bottom-[14vw] w-[min(56vw,640px)] h-auto opacity-[0.06]"
-        >
-          <path d={KOVANOV_DATA.heroGlyphs.S.d} fillRule="evenodd" fill="#4d88ff" />
-        </svg>
-
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-28 pb-12 relative z-10">
           {/* Centered Eyebrow & Giant Slot-Roll "LET'S TALK" CTA */}
           <div className="flex flex-col items-center text-center pb-16 sm:pb-24 border-b border-[#262522]">
