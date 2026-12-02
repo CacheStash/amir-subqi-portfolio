@@ -76,6 +76,7 @@ export function VariableRoyalGrandeSection() {
   return (
     <section
       id="variable"
+      data-orb-tone="cobalt"
       className="bg-[#0044ff] text-white border-b border-white/20 scroll-mt-16 relative overflow-hidden"
     >
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-20 sm:py-28">

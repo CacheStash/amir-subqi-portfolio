@@ -1,17 +1,38 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+
+type OrbTone = 'default' | 'cobalt' | 'orange'
+
+const TONE_GRADIENTS: Record<OrbTone, { dark: string; light: string }> = {
+  default: {
+    dark: 'radial-gradient(circle, rgba(64, 130, 255, 0.28) 0%, rgba(0, 68, 255, 0.1) 44%, rgba(0, 0, 0, 0) 72%)',
+    light: 'radial-gradient(circle, rgba(0, 68, 255, 0.12) 0%, rgba(0, 68, 255, 0.04) 44%, rgba(0, 0, 0, 0) 72%)',
+  },
+  cobalt: {
+    // Soft luminous ice-cyan / pearl sheen over #0044ff Cobalt Blue
+    dark: 'radial-gradient(circle, rgba(180, 232, 255, 0.32) 0%, rgba(110, 195, 255, 0.13) 44%, rgba(0, 0, 0, 0) 72%)',
+    light: 'radial-gradient(circle, rgba(180, 232, 255, 0.32) 0%, rgba(110, 195, 255, 0.13) 44%, rgba(0, 0, 0, 0) 72%)',
+  },
+  orange: {
+    // Soft warm sunlit amber-cream glow over #e84414 Signal Orange
+    dark: 'radial-gradient(circle, rgba(255, 234, 178, 0.34) 0%, rgba(255, 192, 105, 0.13) 44%, rgba(0, 0, 0, 0) 72%)',
+    light: 'radial-gradient(circle, rgba(255, 234, 178, 0.34) 0%, rgba(255, 192, 105, 0.13) 44%, rgba(0, 0, 0, 0) 72%)',
+  },
+}
 
 /**
- * Interactive Frosted-Glass Ambient Light Orbs for Dark Mode.
- * Renders diffused volumetric Cobalt & Emerald-Sapphire glows drifting behind
- * frosted obsidian glass, with a primary light source smoothly trailing the cursor.
+ * Interactive Frosted-Glass Ambient Light Orbs across EVERY section.
+ * - Background drifting orbs breathe behind dark surfaces (z-0)
+ * - Cursor-following diffused light orb glides smoothly across all sections (z-25, pointer-events-none)
+ *   and automatically cross-fades its hue when entering Cobalt Blue or Signal Orange sections.
  */
 export function AmbientGlassOrbs({ dark }: { dark: boolean }) {
   const followRef = useRef<HTMLDivElement | null>(null)
+  const [tone, setTone] = useState<OrbTone>('default')
 
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const finePointer = window.matchMedia('(pointer: fine)').matches
-    if (prefersReduced || !finePointer || !dark) return
+    if (prefersReduced || !finePointer) return
 
     let targetX = window.innerWidth * 0.55
     let targetY = window.innerHeight * 0.35
@@ -19,10 +40,11 @@ export function AmbientGlassOrbs({ dark }: { dark: boolean }) {
     let curY = targetY
     let rafId = 0
     let active = false
+    let lastTone: OrbTone = 'default'
 
     const tick = () => {
-      curX += (targetX - curX) * 0.055
-      curY += (targetY - curY) * 0.055
+      curX += (targetX - curX) * 0.06
+      curY += (targetY - curY) * 0.06
       if (followRef.current) {
         followRef.current.style.transform = `translate3d(${curX}px, ${curY}px, 0) translate(-50%, -50%)`
       }
@@ -33,13 +55,28 @@ export function AmbientGlassOrbs({ dark }: { dark: boolean }) {
       }
     }
 
+    const detectTone = (clientX: number, clientY: number) => {
+      const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null
+      const sectionTone = (el?.closest('[data-orb-tone]')?.getAttribute('data-orb-tone') ??
+        'default') as OrbTone
+      if (sectionTone !== lastTone) {
+        lastTone = sectionTone
+        setTone(sectionTone)
+      }
+    }
+
     const onMove = (e: PointerEvent) => {
       targetX = e.clientX
       targetY = e.clientY
+      detectTone(e.clientX, e.clientY)
       if (!active) {
         active = true
         rafId = requestAnimationFrame(tick)
       }
+    }
+
+    const onScroll = () => {
+      detectTone(targetX, targetY)
     }
 
     if (followRef.current) {
@@ -47,59 +84,72 @@ export function AmbientGlassOrbs({ dark }: { dark: boolean }) {
     }
 
     window.addEventListener('pointermove', onMove, { passive: true })
+    window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       cancelAnimationFrame(rafId)
       window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('scroll', onScroll)
     }
-  }, [dark])
+  }, [])
 
-  if (!dark) return null
+  const modeKey = dark ? 'dark' : 'light'
 
   return (
-    <div
-      aria-hidden="true"
-      className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none"
-    >
-      {/* 1. Primary Cursor-Following Cobalt Light Behind Frosted Glass */}
-      <div
-        ref={followRef}
-        className="absolute top-0 left-0 w-[620px] h-[620px] rounded-full will-change-transform opacity-45"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(45, 114, 255, 0.42) 0%, rgba(0, 68, 255, 0.16) 42%, rgba(0, 0, 0, 0) 72%)',
-          filter: 'blur(72px)',
-        }}
-      />
+    <>
+      {/* Ambient slow-drifting background glows (Dark Mode) */}
+      {dark && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none"
+        >
+          <div
+            className="absolute -top-32 right-[-10%] w-[560px] h-[560px] rounded-full animate-orb-slow opacity-35"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(77, 136, 255, 0.34) 0%, rgba(28, 63, 180, 0.12) 48%, rgba(0, 0, 0, 0) 74%)',
+              filter: 'blur(90px)',
+            }}
+          />
+          <div
+            className="absolute bottom-[-18%] left-[-8%] w-[580px] h-[580px] rounded-full animate-orb-reverse opacity-28"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(232, 68, 20, 0.24) 0%, rgba(120, 38, 14, 0.1) 48%, rgba(0, 0, 0, 0) 74%)',
+              filter: 'blur(96px)',
+            }}
+          />
+          <div
+            className="absolute inset-0 opacity-[0.03] mix-blend-overlay"
+            style={{
+              backgroundImage: 'radial-gradient(rgba(255,255,255,0.6) 0.7px, transparent 0.7px)',
+              backgroundSize: '3px 3px',
+            }}
+          />
+        </div>
+      )}
 
-      {/* 2. Slow Drifting Upper-Right Sapphire Beam */}
+      {/* Universal Section-Aware Interactive Cursor Orb (glides over every section with smooth hue cross-fade) */}
       <div
-        className="absolute -top-32 right-[-10%] w-[560px] h-[560px] rounded-full animate-orb-slow opacity-35"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(77, 136, 255, 0.34) 0%, rgba(28, 63, 180, 0.12) 48%, rgba(0, 0, 0, 0) 74%)',
-          filter: 'blur(90px)',
-        }}
-      />
-
-      {/* 3. Slow Drifting Lower-Left Deep Emerald-Teal Glow */}
-      <div
-        className="absolute bottom-[-18%] left-[-8%] w-[580px] h-[580px] rounded-full animate-orb-reverse opacity-30"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(32, 138, 92, 0.34) 0%, rgba(15, 64, 46, 0.12) 48%, rgba(0, 0, 0, 0) 74%)',
-          filter: 'blur(96px)',
-        }}
-      />
-
-      {/* Subtle Frosted-Glass Diffusion Grain */}
-      <div
-        className="absolute inset-0 opacity-[0.035] mix-blend-overlay"
-        style={{
-          backgroundImage:
-            'radial-gradient(rgba(255,255,255,0.6) 0.7px, transparent 0.7px)',
-          backgroundSize: '3px 3px',
-        }}
-      />
-    </div>
+        aria-hidden="true"
+        className="fixed inset-0 z-[25] pointer-events-none overflow-hidden select-none hidden md:block"
+      >
+        <div
+          ref={followRef}
+          className="absolute top-0 left-0 w-[560px] h-[560px] rounded-full will-change-transform"
+        >
+          {(['default', 'cobalt', 'orange'] as OrbTone[]).map((t) => (
+            <div
+              key={t}
+              className="absolute inset-0 rounded-full transition-opacity duration-500 ease-out"
+              style={{
+                opacity: tone === t ? 1 : 0,
+                background: TONE_GRADIENTS[t][modeKey],
+                filter: 'blur(68px)',
+              }}
+            />
+          ))}
+        </div>
+      </div>
+    </>
   )
 }

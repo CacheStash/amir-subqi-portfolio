@@ -181,6 +181,7 @@ export function LayeredBriswoodSection() {
   return (
     <section
       id="layered"
+      data-orb-tone="orange"
       className="border-b border-black/15 bg-[#e84414] text-white scroll-mt-16"
     >
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-20 sm:py-28">
