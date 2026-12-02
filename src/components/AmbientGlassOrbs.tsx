@@ -5,7 +5,7 @@ type OrbTone = 'default' | 'cobalt' | 'orange'
 const TONE_GRADIENTS: Record<OrbTone, { dark: string; light: string }> = {
   default: {
     dark: 'radial-gradient(circle, rgba(64, 130, 255, 0.28) 0%, rgba(0, 68, 255, 0.1) 44%, rgba(0, 0, 0, 0) 72%)',
-    light: 'radial-gradient(circle, rgba(0, 68, 255, 0.12) 0%, rgba(0, 68, 255, 0.04) 44%, rgba(0, 0, 0, 0) 72%)',
+    light: 'radial-gradient(circle, rgba(0, 68, 255, 0.22) 0%, rgba(232, 68, 20, 0.08) 46%, rgba(0, 0, 0, 0) 72%)',
   },
   cobalt: {
     // Soft luminous ice-cyan / pearl sheen over #0044ff Cobalt Blue
@@ -96,37 +96,43 @@ export function AmbientGlassOrbs({ dark }: { dark: boolean }) {
 
   return (
     <>
-      {/* Ambient slow-drifting background glows (Dark Mode) */}
-      {dark && (
+      {/* Ambient slow-drifting background glows (Dark & Inverted Light Mode) */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none"
+      >
         <div
-          aria-hidden="true"
-          className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none"
-        >
-          <div
-            className="absolute -top-32 right-[-10%] w-[560px] h-[560px] rounded-full animate-orb-slow opacity-35"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(77, 136, 255, 0.34) 0%, rgba(28, 63, 180, 0.12) 48%, rgba(0, 0, 0, 0) 74%)',
-              filter: 'blur(90px)',
-            }}
-          />
-          <div
-            className="absolute bottom-[-18%] left-[-8%] w-[580px] h-[580px] rounded-full animate-orb-reverse opacity-28"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(232, 68, 20, 0.24) 0%, rgba(120, 38, 14, 0.1) 48%, rgba(0, 0, 0, 0) 74%)',
-              filter: 'blur(96px)',
-            }}
-          />
-          <div
-            className="absolute inset-0 opacity-[0.03] mix-blend-overlay"
-            style={{
-              backgroundImage: 'radial-gradient(rgba(255,255,255,0.6) 0.7px, transparent 0.7px)',
-              backgroundSize: '3px 3px',
-            }}
-          />
-        </div>
-      )}
+          className={`absolute -top-32 right-[-10%] w-[560px] h-[560px] rounded-full animate-orb-slow transition-opacity duration-500 ${
+            dark ? 'opacity-35' : 'opacity-25'
+          }`}
+          style={{
+            background: dark
+              ? 'radial-gradient(circle, rgba(77, 136, 255, 0.34) 0%, rgba(28, 63, 180, 0.12) 48%, rgba(0, 0, 0, 0) 74%)'
+              : 'radial-gradient(circle, rgba(0, 68, 255, 0.26) 0%, rgba(77, 136, 255, 0.09) 48%, rgba(0, 0, 0, 0) 74%)',
+            filter: 'blur(90px)',
+          }}
+        />
+        <div
+          className={`absolute bottom-[-18%] left-[-8%] w-[580px] h-[580px] rounded-full animate-orb-reverse transition-opacity duration-500 ${
+            dark ? 'opacity-28' : 'opacity-22'
+          }`}
+          style={{
+            background: dark
+              ? 'radial-gradient(circle, rgba(232, 68, 20, 0.24) 0%, rgba(120, 38, 14, 0.1) 48%, rgba(0, 0, 0, 0) 74%)'
+              : 'radial-gradient(circle, rgba(232, 68, 20, 0.22) 0%, rgba(255, 130, 68, 0.08) 48%, rgba(0, 0, 0, 0) 74%)',
+            filter: 'blur(96px)',
+          }}
+        />
+        <div
+          className="absolute inset-0 opacity-[0.03] mix-blend-overlay"
+          style={{
+            backgroundImage: dark
+              ? 'radial-gradient(rgba(255,255,255,0.6) 0.7px, transparent 0.7px)'
+              : 'radial-gradient(rgba(17,17,16,0.5) 0.7px, transparent 0.7px)',
+            backgroundSize: '3px 3px',
+          }}
+        />
+      </div>
 
       {/* Universal Section-Aware Interactive Cursor Orb (glides over every section with smooth hue cross-fade) */}
       <div
