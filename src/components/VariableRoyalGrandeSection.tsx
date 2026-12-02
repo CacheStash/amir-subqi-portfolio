@@ -101,12 +101,12 @@ export function VariableRoyalGrandeSection() {
             </button>
 
             <a
-              href="https://subqi.com"
+              href="https://subqi.com/font/royal-grande"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 h-10 px-4 bg-white text-[#0044ff] text-xs font-mono-tech font-medium hover:bg-white/90 transition-colors"
             >
-              Subqi Studio
+              Royal Grande at subqi.com
               <ArrowUpRight className="w-3.5 h-3.5" />
             </a>
           </div>

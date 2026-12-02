@@ -22,7 +22,7 @@ const REAL_SPECIMENS: RealSpecimen[] = [
     id: 'rotten-banquet',
     name: 'Rotten Banquet',
     foundry: 'Subqi Studio',
-    url: 'https://subqi.com',
+    url: 'https://subqi.com/font/rotten-banquet',
     classification: 'Expressive Display · 13 Stylistic Sets',
     samples: {
       desktop: 'Midnight Velvet Banquet',
@@ -42,7 +42,7 @@ const REAL_SPECIMENS: RealSpecimen[] = [
     id: 'kovanov',
     name: 'Kovanov',
     foundry: 'Subqi Studio',
-    url: 'https://subqi.com',
+    url: 'https://subqi.com/font/kovanov',
     classification: 'Editorial Serif · Alternates & Ligatures',
     samples: {
       desktop: 'Sculpted Editorial Forms',
@@ -62,7 +62,7 @@ const REAL_SPECIMENS: RealSpecimen[] = [
     id: 'alstoria',
     name: 'Alstoria',
     foundry: 'Bombastype Foundry',
-    url: 'https://bombastype.com',
+    url: 'https://bombastype.com/font/alstoria',
     classification: 'Commercial Display · 6 Stylistic Sets',
     samples: {
       desktop: 'Timeless Luxury Identity',
@@ -82,7 +82,7 @@ const REAL_SPECIMENS: RealSpecimen[] = [
     id: 'briswood',
     name: 'Briswood',
     foundry: 'Bombastype Foundry',
-    url: 'https://bombastype.com',
+    url: 'https://bombastype.com/font/briswood',
     classification: 'Layered Display · OpenType Alternates',
     samples: {
       desktop: 'Handcrafted Vintage Letters',
@@ -101,7 +101,7 @@ const REAL_SPECIMENS: RealSpecimen[] = [
     id: 'bilgosia',
     name: 'Bilgosia',
     foundry: 'Subqi Studio',
-    url: 'https://subqi.com',
+    url: 'https://subqi.com/font/bilgosia',
     classification: 'Serif & Script System · 5 Stylistic Sets',
     samples: {
       desktop: 'Refined Botanical Romance',
