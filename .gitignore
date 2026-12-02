@@ -1,0 +1,12 @@
+node_modules
+dist
+.env*
+sentclaude
+backups
+scratch
+GEMINI.md
+gemini.md
+README.md
+.agents
+.system_generated
+.DS_Store
