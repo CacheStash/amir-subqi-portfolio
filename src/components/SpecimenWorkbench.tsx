@@ -136,7 +136,7 @@ export function SpecimenWorkbench() {
   const [tracking, setTracking] = useState<number>(REAL_SPECIMENS[0].defaultTracking)
   const [textCase, setTextCase] = useState<TextCase>('none')
   const [inverted, setInverted] = useState<boolean>(false)
-  const [altEnabled, setAltEnabled] = useState<boolean>(true)
+  const [altEnabled, setAltEnabled] = useState<boolean>(false)
   const [altIndex, setAltIndex] = useState<number>(0)
   const [readyKeys, setReadyKeys] = useState<Record<string, boolean>>({})
 
@@ -173,18 +173,25 @@ export function SpecimenWorkbench() {
   }
 
   const cycleAlternates = () => {
-    if (!altEnabled) {
-      setAltEnabled(true)
-      return
-    }
-    setAltIndex((i) => (i + 1) % selected.altSets.length)
+    setAltEnabled((prev) => {
+      if (!prev) {
+        setAltIndex(0)
+        return true
+      }
+      if (altIndex + 1 < selected.altSets.length) {
+        setAltIndex(altIndex + 1)
+        return true
+      }
+      setAltIndex(0)
+      return false
+    })
   }
 
   const activeFamily = FOUNDRY_FONT_SPECS[selected.fontKey].family
   const isLoaded = Boolean(readyKeys[selected.fontKey])
   const featureSettings = altEnabled
     ? selected.altSets[altIndex % selected.altSets.length]
-    : '"liga" 0, "salt" 0, "ss01" 0'
+    : 'normal'
 
   return (
     <div className="border border-[var(--rule)] bg-[var(--surface)] overflow-hidden">
@@ -280,7 +287,7 @@ export function SpecimenWorkbench() {
             title="Cycle OpenType Stylistic Alternates"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Alt Set {altIndex + 1}/{selected.altSets.length}</span>
+            <span>{altEnabled ? `Alt ${altIndex + 1}/${selected.altSets.length}` : 'Alternates: Off'}</span>
           </button>
 
           <button

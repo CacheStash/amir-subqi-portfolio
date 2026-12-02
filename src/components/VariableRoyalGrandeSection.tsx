@@ -136,7 +136,6 @@ export function VariableRoyalGrandeSection() {
                 style={{
                   fontFamily: `'${FOUNDRY_FONT_SPECS.royalGrandeVF.family}', 'Plus Jakarta Sans', sans-serif`,
                   fontVariationSettings: `'wght' ${wght}, 'slnt' ${slnt}`,
-                  fontFeatureSettings: '"salt" 1, "liga" 1, "dlig" 1',
                   fontSize: 'clamp(3.25rem, 6.8vw, 6.6rem)',
                   opacity: ready ? 1 : 0.4,
                 }}

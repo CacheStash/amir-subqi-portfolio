@@ -14,7 +14,6 @@ import {
   DISTRIBUTION_CHANNELS,
   FOUNDRIES,
   PROFILE,
-  TOOLING_PROJECTS,
   TRAJECTORY,
 } from './data/profile'
 import { HeroHeadline } from './components/HeroHeadline'
@@ -33,7 +32,7 @@ const NAV_ITEMS = [
   { label: 'Foundries', href: '#foundries' },
   { label: 'Variable', href: '#variable' },
   { label: 'Layered', href: '#layered' },
-  { label: 'Tooling', href: '#tooling' },
+  { label: 'Craft', href: '#craft' },
   { label: 'Practice', href: '#practice' },
   { label: 'Contact', href: '#contact' },
 ]
@@ -67,47 +66,45 @@ const CASE_SHEETS: CaseSheetItem[] = [
     displayUrl: 'bombastype.com',
     glyphWatermark: 'B',
     summary:
-      'Collaborative commercial foundry building layered chromatic and display typefaces for branding, desktop, and logo systems alongside an in-house affiliate engine.',
+      'Collaborative commercial foundry building layered chromatic and display typefaces for branding, desktop, and logo systems alongside independent partner distribution.',
     highlights: [
       'Commercial releases including Alstoria, Sacred Bridge, and the 5-layer chromatic Briswood family',
       'Custom multi-layer chromatic OpenType TypeTester for instant brand lockup testing',
-      'Dedicated partner & affiliate platform launched at bombastype.com/affiliate',
+      'Direct commercial licensing and global creator affiliate distribution',
     ],
-    stack: ['Typeface Design', 'Layered Type', 'Chromatic TypeTester', 'Affiliate Engine'],
+    stack: ['Typeface Design', 'Layered Type', 'Chromatic TypeTester', 'Serverless Storefront'],
   },
   {
-    id: 'fontcanvas',
-    category: 'CREATIVE SOFTWARE',
-    title: 'FontCanvas',
-    role: 'Creator & Frontend Architect',
-    year: 'ACTIVE',
-    url: 'https://canvas.subqi.com',
-    displayUrl: 'canvas.subqi.com',
-    glyphWatermark: 'F',
+    id: 'brand-logotypes',
+    category: 'BRAND & LETTERING',
+    title: 'Custom Marks & Logotypes',
+    role: 'Brand & Lettering Designer',
+    year: 'SINCE 2012',
+    glyphWatermark: 'A',
     summary:
-      'Browser-based graphic design editor engineered for type-driven layouts, combining Vector, Bitmap, and Layout workspaces with non-destructive distressed masking layers.',
+      'Over a decade crafting bespoke brand identities, custom wordmarks, and hand-tuned display lettering for international clients across publishing, apparel, and digital products.',
     highlights: [
-      'Unified Vector, Bitmap, and Layout workspaces running natively in the browser',
-      'Non-destructive distressed masking layers and procedural graphic effects',
-      'Built with React, TypeScript, Vite, TailwindCSS, and Paper.js for responsive vector manipulation',
+      '100% self-employed global brand and logo design practice launched straight from vocational high school in 2012',
+      'Precision vector construction built on clean cubic Bezier geometry and strict nodes at extremes',
+      'Tailored display lettering engineered for crisp reproduction from small marks to large-scale packaging',
     ],
-    stack: ['React', 'TypeScript', 'Vite', 'TailwindCSS', 'Paper.js'],
+    stack: ['Brand Identity', 'Custom Logotypes', 'Hand Lettering', 'Vector Construction'],
   },
   {
-    id: 'automation-engines',
-    category: 'FOUNDRY ENGINEERING',
-    title: 'Kerning & Vector Engines',
+    id: 'foundry-engineering',
+    category: 'WEB & OPENTYPE',
+    title: 'Native Foundry Platforms',
     role: 'Creative Technologist',
-    year: 'IN-HOUSE',
-    glyphWatermark: 'K',
+    year: 'ACTIVE',
+    glyphWatermark: 'N',
     summary:
-      'Two specialized TypeScript engines automating the slowest bottlenecks in independent type production: optical kerning class generation and sub-pixel raster-to-Bezier tracing.',
+      'Purpose-built web engineering for independent type foundries — combining edge-protected font previews, multi-axis variable specimens, and lightweight serverless commerce.',
     highlights: [
-      'Automated Font Metrics & Kerning Engine generating OpenType kerning classes for display & script families',
-      'Sub-pixel Vector Auto-Tracing Engine tuned for clean cubic Bezier fitting and sharp corner preservation',
-      'Direct integration into Subqi Studio & Bombastype production pipelines',
+      'Zero-CMS architecture running cleanly on Cloudflare Workers, Pages, R2, and Supabase',
+      'Interactive multi-layer chromatic and variable OpenType TypeTesters engineered in React & TypeScript',
+      'Stream-protected binary font previews designed to safeguard commercial foundry catalogs',
     ],
-    stack: ['TypeScript', 'Contour Geometry', 'OpenType Tables', 'Cubic Bezier Math'],
+    stack: ['React & TypeScript', 'Cloudflare Edge', 'Supabase', 'OpenType Web Specs'],
   },
 ]
 
@@ -446,17 +443,6 @@ export default function App() {
                       {channel.detail}
                     </p>
                   </div>
-                  {channel.url && channel.linkLabel && (
-                    <a
-                      href={channel.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-mono-tech text-xs text-[var(--accent)] hover:underline underline-offset-4 py-1 w-fit"
-                    >
-                      {channel.linkLabel}
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </a>
-                  )}
                 </div>
               ))}
             </div>
@@ -472,24 +458,24 @@ export default function App() {
         {/* FULL-BLEED OBSIDIAN SCROLL-SCRUBBED MANIFESTO */}
         <ScrollManifesto />
 
-        {/* CREATIVE TECHNOLOGY & INTERACTIVE ENGINEERING LABS */}
-        <section id="tooling" className="border-b border-[var(--rule)] scroll-mt-16">
+        {/* PRECISION TYPE CRAFT & CONTOUR LABS */}
+        <section id="craft" className="border-b border-[var(--rule)] scroll-mt-16">
           <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-16 sm:py-24">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-12 border-b border-[var(--rule)]">
               <h2 className="text-4xl sm:text-5xl lg:text-6xl font-medium tracking-[-0.035em] leading-[1.02] text-[var(--ink)]">
-                Creative Tech &amp;{' '}
+                Contour{' '}
                 <span className="font-serif-display italic font-normal text-[var(--accent)]">
-                  Engineering
+                  Precision
                 </span>{' '}
-                Labs
+                &amp; Optical Craft
               </h2>
               <p className="text-sm sm:text-base text-[var(--ink-secondary)] max-w-md">
-                Interactive demonstrations of real contour geometry, nodes at extremes, and optical
-                kerning automation built in-house.
+                Every commercial family is engineered down to its cubic Bezier extrema, balanced
+                sidebearings, and optical pair kerning.
               </p>
             </div>
 
-            {/* Real Kovanov Solid Block vs Nodes at Extremes Comparator */}
+            {/* Real Kovanov Black Solid Block vs Nodes at Extremes Comparator */}
             <div className="mt-10">
               <VectorTraceSlider />
             </div>
@@ -497,47 +483,6 @@ export default function App() {
             {/* Interactive Optical Kerning Lab */}
             <div className="mt-6">
               <KerningLab />
-            </div>
-
-            {/* Engineering Index Rows */}
-            <div className="mt-12 divide-y divide-[var(--rule)] border-y border-[var(--rule)]">
-              {TOOLING_PROJECTS.map((project) => (
-                <article
-                  key={project.id}
-                  className="py-8 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start"
-                >
-                  <div className="lg:col-span-4">
-                    <h3 className="text-xl font-medium text-[var(--ink)]">{project.name}</h3>
-                    <p className="text-sm text-[var(--ink-muted)] mt-1">{project.subtitle}</p>
-                    {project.url && project.displayUrl && (
-                      <a
-                        href={project.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 mt-3 font-mono-tech text-xs text-[var(--accent)] hover:underline underline-offset-4 py-1"
-                      >
-                        {project.displayUrl}
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </a>
-                    )}
-                  </div>
-
-                  <p className="lg:col-span-5 text-[var(--ink-secondary)] leading-relaxed">
-                    {project.summary}
-                  </p>
-
-                  <div className="lg:col-span-3 flex flex-wrap gap-1.5 lg:justify-end">
-                    {project.stack.map((tech) => (
-                      <span
-                        key={tech}
-                        className="font-mono-tech text-xs px-2.5 py-1 border border-[var(--rule)] bg-[var(--surface)] text-[var(--ink-secondary)]"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-                </article>
-              ))}
             </div>
           </div>
         </section>
@@ -641,11 +586,11 @@ export default function App() {
                 <span className="font-serif-display italic font-normal text-[#4d88ff]">
                   licensing
                 </span>
-                , or tooling.
+                , or marks.
               </h2>
               <p className="mt-5 text-[#a5a298] max-w-lg leading-relaxed">
-                Available for bespoke logotypes, custom typeface commissions, enterprise font
-                licensing, and browser-based typographic software collaborations.
+                Available for bespoke logotypes, custom typeface commissions, and enterprise font
+                licensing via Subqi Studio and Bombastype Foundry.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3">

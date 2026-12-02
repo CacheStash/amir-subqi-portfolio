@@ -5,7 +5,7 @@ type GlyphKey = 'R' | 'K' | 'S'
 
 /**
  * Pure shape-based OpenType Node Inspector using real Kovanov Black contours.
- * Emphasizes large, crisp Nodes at Extremes + circular optical magnifying loupe on hover.
+ * Features a true 2.6x optical magnifying loupe on hover.
  */
 export function BezierSpecimen() {
   const [glyphKey, setGlyphKey] = useState<GlyphKey>('S')
@@ -17,6 +17,7 @@ export function BezierSpecimen() {
     py: number
     svgX: number
     svgY: number
+    span: number
   } | null>(null)
 
   const stageRef = useRef<HTMLDivElement | null>(null)
@@ -25,7 +26,6 @@ export function BezierSpecimen() {
   const glyph = KOVANOV_DATA.heroGlyphs[glyphKey]
   const b = glyph.bbox
 
-  // Tight bounding box around the actual glyph shape so it fills the canvas dramatically
   const pad = 54
   const vbMinX = b.minX - pad
   const vbMinY = b.minY - pad
@@ -35,6 +35,9 @@ export function BezierSpecimen() {
   const smoothCount = glyph.nodes.filter((n) => n.kind === 'smooth').length
   const cornerCount = glyph.nodes.length - smoothCount
 
+  const LOUPE_SIZE_PX = 176
+  const ZOOM_FACTOR = 2.6
+
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'touch' || !stageRef.current || !svgRef.current) return
     const stageRect = stageRef.current.getBoundingClientRect()
@@ -43,25 +46,28 @@ export function BezierSpecimen() {
     const px = e.clientX - stageRect.left
     const py = e.clientY - stageRect.top
 
-    // Map cursor position accurately into SVG viewBox coordinates (xMidYMid meet)
-    const scale = Math.min(svgRect.width / vbWidth, svgRect.height / vbHeight)
-    const renderedW = vbWidth * scale
-    const renderedH = vbHeight * scale
+    // Exact rendered scale (px per SVG unit) under preserveAspectRatio="xMidYMid meet"
+    const pxPerSvgUnit = Math.min(svgRect.width / vbWidth, svgRect.height / vbHeight)
+    const renderedW = vbWidth * pxPerSvgUnit
+    const renderedH = vbHeight * pxPerSvgUnit
     const offsetX = svgRect.left + (svgRect.width - renderedW) / 2
     const offsetY = svgRect.top + (svgRect.height - renderedH) / 2
 
-    const svgX = vbMinX + (e.clientX - offsetX) / scale
-    const svgY = vbMinY + (e.clientY - offsetY) / scale
+    const svgX = vbMinX + (e.clientX - offsetX) / pxPerSvgUnit
+    const svgY = vbMinY + (e.clientY - offsetY) / pxPerSvgUnit
 
-    setLoupe({ px, py, svgX, svgY })
+    // True optical magnification: 176px loupe displays (176 / pxPerSvgUnit) / ZOOM_FACTOR SVG units
+    const span = LOUPE_SIZE_PX / pxPerSvgUnit / ZOOM_FACTOR
+
+    setLoupe({ px, py, svgX, svgY, span })
   }
 
   const renderGlyphVector = (isZoomed = false) => {
-    const strokeW = fillMode === 'solid' ? 1.6 : isZoomed ? 2.4 : 3.4
-    const handleStroke = isZoomed ? 1.8 : 2.5
-    const handleR = isZoomed ? 6 : 7.5
-    const smoothR = isZoomed ? 10.5 : 13
-    const cornerHalf = isZoomed ? 9.5 : 12
+    const strokeW = fillMode === 'solid' ? 1.4 : isZoomed ? 2.2 : 3.4
+    const handleStroke = isZoomed ? 1.5 : 2.5
+    const handleR = isZoomed ? 5.2 : 7.5
+    const smoothR = isZoomed ? 9.5 : 13
+    const cornerHalf = isZoomed ? 8.5 : 12
 
     return (
       <>
@@ -77,7 +83,6 @@ export function BezierSpecimen() {
 
         {showNodes && (
           <g>
-            {/* Off-curve Bezier handles */}
             {glyph.handles.map((h, i) => (
               <g key={i}>
                 <line
@@ -87,7 +92,7 @@ export function BezierSpecimen() {
                   y2={h.hy}
                   stroke="#7e7b73"
                   strokeWidth={handleStroke}
-                  opacity="0.85"
+                  opacity="0.88"
                 />
                 <circle
                   cx={h.hx}
@@ -100,7 +105,6 @@ export function BezierSpecimen() {
               </g>
             ))}
 
-            {/* Prominent On-Curve Nodes at Extremes */}
             {glyph.nodes.map((node, i) => {
               const isHovered = hoveredNode === node
               if (node.kind === 'smooth') {
@@ -112,7 +116,7 @@ export function BezierSpecimen() {
                     r={isHovered ? smoothR + 3 : smoothR}
                     fill={isHovered ? '#16a34a' : 'var(--surface)'}
                     stroke="#16a34a"
-                    strokeWidth={isZoomed ? 3.2 : 4.2}
+                    strokeWidth={isZoomed ? 2.6 : 4.2}
                     className={!isZoomed ? 'cursor-crosshair transition-all duration-100' : undefined}
                     onMouseEnter={!isZoomed ? () => setHoveredNode(node) : undefined}
                     onMouseLeave={!isZoomed ? () => setHoveredNode(null) : undefined}
@@ -129,7 +133,7 @@ export function BezierSpecimen() {
                   height={half * 2}
                   fill={isHovered ? '#2563eb' : 'var(--surface)'}
                   stroke="#2563eb"
-                  strokeWidth={isZoomed ? 3.2 : 4.2}
+                  strokeWidth={isZoomed ? 2.6 : 4.2}
                   className={!isZoomed ? 'cursor-crosshair transition-all duration-100' : undefined}
                   onMouseEnter={!isZoomed ? () => setHoveredNode(node) : undefined}
                   onMouseLeave={!isZoomed ? () => setHoveredNode(null) : undefined}
@@ -141,10 +145,6 @@ export function BezierSpecimen() {
       </>
     )
   }
-
-  // Zoomed loupe viewBox centered on cursor (2.4x magnification)
-  const zoomFactor = 2.4
-  const loupeSpan = Math.min(vbWidth, vbHeight) / zoomFactor
 
   return (
     <div className="border border-[var(--ink)]/20 bg-[var(--surface)] flex flex-col shadow-[0_24px_60px_-28px_rgba(0,0,0,0.16)]">
@@ -200,12 +200,12 @@ export function BezierSpecimen() {
         </div>
       </div>
 
-      {/* Pure Large Shape Canvas + Optical Magnifying Loupe on Hover */}
+      {/* Pure Large Shape Canvas + True 2.6x Optical Magnifying Loupe */}
       <div
         ref={stageRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={() => setLoupe(null)}
-        className="relative bg-[var(--surface)] select-none overflow-hidden p-4 sm:p-6 cursor-none sm:cursor-crosshair"
+        className="relative bg-[var(--surface)] select-none overflow-hidden p-4 sm:p-6 cursor-crosshair"
       >
         <svg
           ref={svgRef}
@@ -218,30 +218,30 @@ export function BezierSpecimen() {
           {renderGlyphVector(false)}
         </svg>
 
-        {/* Circular Optical Magnifying Loupe (2.4x Zoom-In) */}
         {loupe && (
           <div
             aria-hidden="true"
             style={{
               left: `${loupe.px}px`,
               top: `${loupe.py}px`,
+              width: `${LOUPE_SIZE_PX}px`,
+              height: `${LOUPE_SIZE_PX}px`,
             }}
-            className="hidden sm:block pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[164px] h-[164px] rounded-full border-2 border-[var(--accent)] bg-[var(--surface)] shadow-[0_18px_40px_rgba(0,0,0,0.28)] overflow-hidden z-30"
+            className="hidden sm:block pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--accent)] bg-[var(--surface)] shadow-[0_20px_48px_rgba(0,0,0,0.32)] overflow-hidden z-30"
           >
             <svg
-              viewBox={`${loupe.svgX - loupeSpan / 2} ${loupe.svgY - loupeSpan / 2} ${loupeSpan} ${loupeSpan}`}
+              viewBox={`${loupe.svgX - loupe.span / 2} ${loupe.svgY - loupe.span / 2} ${loupe.span} ${loupe.span}`}
               className="w-full h-full block"
               preserveAspectRatio="xMidYMid meet"
             >
               {renderGlyphVector(true)}
             </svg>
-            {/* Subtle loupe crosshair + 2.4x badge */}
             <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-              <div className="w-3 h-px bg-[var(--accent)]/60" />
-              <div className="h-3 w-px bg-[var(--accent)]/60 absolute" />
+              <div className="w-3.5 h-px bg-[var(--accent)]/60" />
+              <div className="h-3.5 w-px bg-[var(--accent)]/60 absolute" />
             </div>
             <span className="absolute bottom-2 left-1/2 -translate-x-1/2 font-mono-tech text-[9px] px-1.5 py-0.5 bg-[var(--accent)] text-[var(--on-accent)]">
-              2.4×
+              2.6×
             </span>
           </div>
         )}
@@ -252,7 +252,7 @@ export function BezierSpecimen() {
         <span>
           {hoveredNode
             ? `${hoveredNode.kind.toUpperCase()} NODE · (${Math.round(hoveredNode.x)}, ${Math.round(-hoveredNode.y)}) UPM`
-            : `${cornerCount} corner · ${smoothCount} extreme smooth · Hover to inspect 2.4×`}
+            : `${cornerCount} corner · ${smoothCount} extreme smooth · Hover to inspect 2.6×`}
         </span>
         <span className="text-[var(--ink-muted)]">Subqi Studio</span>
       </div>

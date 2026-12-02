@@ -11,8 +11,8 @@ const MANIFESTO_WORDS = [
   'brand',
   'mark,',
   'and',
-  'browser',
-  'tool',
+  'foundry',
+  'system',
   'engineered',
   'independently',
   'in',
@@ -114,12 +114,12 @@ export function ScrollManifesto() {
             <p className="mt-1.5 text-[#d8d5cc]">Zero-dollar native storefronts — no CMS bloat.</p>
           </div>
           <div>
-            <span className="font-mono-tech text-xs text-[#7d7a72] block">DISTRIBUTION</span>
-            <p className="mt-1.5 text-[#d8d5cc]">Direct foundries + Canva, Monotype &amp; Creative Market.</p>
+            <span className="font-mono-tech text-xs text-[#7d7a72] block">FOUNDRIES</span>
+            <p className="mt-1.5 text-[#d8d5cc]">Direct commercial licensing via Subqi Studio &amp; Bombastype.</p>
           </div>
           <div>
-            <span className="font-mono-tech text-xs text-[#7d7a72] block">TOOLING</span>
-            <p className="mt-1.5 text-[#d8d5cc]">In-house TypeScript engines for vector &amp; kerning craft.</p>
+            <span className="font-mono-tech text-xs text-[#7d7a72] block">CRAFT</span>
+            <p className="mt-1.5 text-[#d8d5cc]">Precision OpenType contours, variable axes &amp; chromatic layers.</p>
           </div>
         </div>
       </div>
