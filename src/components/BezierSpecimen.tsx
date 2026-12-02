@@ -1,39 +1,157 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { KOVANOV_DATA, type OutlineNode } from '../data/kovanovOutlines'
 
 type GlyphKey = 'R' | 'K' | 'S'
 
 /**
- * Shape-based OpenType Node Inspector using real Kovanov SemiBold contours.
- * Styled after professional font editors: alignment zones, blue corner squares,
- * green smooth extreme circles, and off-curve Bezier handles.
+ * Pure shape-based OpenType Node Inspector using real Kovanov Black contours.
+ * Emphasizes large, crisp Nodes at Extremes + circular optical magnifying loupe on hover.
  */
 export function BezierSpecimen() {
-  const [glyphKey, setGlyphKey] = useState<GlyphKey>('R')
-  const [showMetrics, setShowMetrics] = useState(true)
+  const [glyphKey, setGlyphKey] = useState<GlyphKey>('S')
   const [showNodes, setShowNodes] = useState(true)
   const [fillMode, setFillMode] = useState<'outline' | 'solid'>('outline')
   const [hoveredNode, setHoveredNode] = useState<OutlineNode | null>(null)
+  const [loupe, setLoupe] = useState<{
+    px: number
+    py: number
+    svgX: number
+    svgY: number
+  } | null>(null)
+
+  const stageRef = useRef<HTMLDivElement | null>(null)
+  const svgRef = useRef<SVGSVGElement | null>(null)
 
   const glyph = KOVANOV_DATA.heroGlyphs[glyphKey]
-  const m = KOVANOV_DATA.metrics
+  const b = glyph.bbox
 
-  // Compute clean padded SVG viewBox around the real glyph metrics
-  const padX = 110
-  const vbMinX = -padX
-  const vbWidth = glyph.advance + padX * 2
-  const vbMinY = -m.ascender - 40
-  const vbHeight = m.ascender - m.descender + 80
+  // Tight bounding box around the actual glyph shape so it fills the canvas dramatically
+  const pad = 54
+  const vbMinX = b.minX - pad
+  const vbMinY = b.minY - pad
+  const vbWidth = b.maxX - b.minX + pad * 2
+  const vbHeight = b.maxY - b.minY + pad * 2
 
   const smoothCount = glyph.nodes.filter((n) => n.kind === 'smooth').length
   const cornerCount = glyph.nodes.length - smoothCount
 
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch' || !stageRef.current || !svgRef.current) return
+    const stageRect = stageRef.current.getBoundingClientRect()
+    const svgRect = svgRef.current.getBoundingClientRect()
+
+    const px = e.clientX - stageRect.left
+    const py = e.clientY - stageRect.top
+
+    // Map cursor position accurately into SVG viewBox coordinates (xMidYMid meet)
+    const scale = Math.min(svgRect.width / vbWidth, svgRect.height / vbHeight)
+    const renderedW = vbWidth * scale
+    const renderedH = vbHeight * scale
+    const offsetX = svgRect.left + (svgRect.width - renderedW) / 2
+    const offsetY = svgRect.top + (svgRect.height - renderedH) / 2
+
+    const svgX = vbMinX + (e.clientX - offsetX) / scale
+    const svgY = vbMinY + (e.clientY - offsetY) / scale
+
+    setLoupe({ px, py, svgX, svgY })
+  }
+
+  const renderGlyphVector = (isZoomed = false) => {
+    const strokeW = fillMode === 'solid' ? 1.6 : isZoomed ? 2.4 : 3.4
+    const handleStroke = isZoomed ? 1.8 : 2.5
+    const handleR = isZoomed ? 6 : 7.5
+    const smoothR = isZoomed ? 10.5 : 13
+    const cornerHalf = isZoomed ? 9.5 : 12
+
+    return (
+      <>
+        <path
+          d={glyph.d}
+          fillRule="evenodd"
+          fill={fillMode === 'solid' ? 'var(--ink)' : 'var(--accent-soft)'}
+          fillOpacity={fillMode === 'solid' ? 0.94 : 0.4}
+          stroke="var(--ink)"
+          strokeWidth={strokeW}
+          strokeLinejoin="miter"
+        />
+
+        {showNodes && (
+          <g>
+            {/* Off-curve Bezier handles */}
+            {glyph.handles.map((h, i) => (
+              <g key={i}>
+                <line
+                  x1={h.ax}
+                  y1={h.ay}
+                  x2={h.hx}
+                  y2={h.hy}
+                  stroke="#7e7b73"
+                  strokeWidth={handleStroke}
+                  opacity="0.85"
+                />
+                <circle
+                  cx={h.hx}
+                  cy={h.hy}
+                  r={handleR}
+                  fill="var(--surface)"
+                  stroke="#57554f"
+                  strokeWidth={handleStroke}
+                />
+              </g>
+            ))}
+
+            {/* Prominent On-Curve Nodes at Extremes */}
+            {glyph.nodes.map((node, i) => {
+              const isHovered = hoveredNode === node
+              if (node.kind === 'smooth') {
+                return (
+                  <circle
+                    key={i}
+                    cx={node.x}
+                    cy={node.y}
+                    r={isHovered ? smoothR + 3 : smoothR}
+                    fill={isHovered ? '#16a34a' : 'var(--surface)'}
+                    stroke="#16a34a"
+                    strokeWidth={isZoomed ? 3.2 : 4.2}
+                    className={!isZoomed ? 'cursor-crosshair transition-all duration-100' : undefined}
+                    onMouseEnter={!isZoomed ? () => setHoveredNode(node) : undefined}
+                    onMouseLeave={!isZoomed ? () => setHoveredNode(null) : undefined}
+                  />
+                )
+              }
+              const half = isHovered ? cornerHalf + 3 : cornerHalf
+              return (
+                <rect
+                  key={i}
+                  x={node.x - half}
+                  y={node.y - half}
+                  width={half * 2}
+                  height={half * 2}
+                  fill={isHovered ? '#2563eb' : 'var(--surface)'}
+                  stroke="#2563eb"
+                  strokeWidth={isZoomed ? 3.2 : 4.2}
+                  className={!isZoomed ? 'cursor-crosshair transition-all duration-100' : undefined}
+                  onMouseEnter={!isZoomed ? () => setHoveredNode(node) : undefined}
+                  onMouseLeave={!isZoomed ? () => setHoveredNode(null) : undefined}
+                />
+              )
+            })}
+          </g>
+        )}
+      </>
+    )
+  }
+
+  // Zoomed loupe viewBox centered on cursor (2.4x magnification)
+  const zoomFactor = 2.4
+  const loupeSpan = Math.min(vbWidth, vbHeight) / zoomFactor
+
   return (
     <div className="border border-[var(--ink)]/20 bg-[var(--surface)] flex flex-col shadow-[0_24px_60px_-28px_rgba(0,0,0,0.16)]">
-      {/* Top Font-Editor Toolbar */}
+      {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--rule)] bg-[var(--surface-subtle)]/40">
         <div className="flex items-center gap-1">
-          {(['R', 'K', 'S'] as GlyphKey[]).map((g) => (
+          {(['S', 'R', 'K'] as GlyphKey[]).map((g) => (
             <button
               key={g}
               type="button"
@@ -46,13 +164,13 @@ export function BezierSpecimen() {
                   ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]'
                   : 'border-[var(--rule)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--ink)] hover:text-[var(--ink)]'
               }`}
-              aria-label={`Inspect real Kovanov glyph ${g}`}
+              aria-label={`Inspect real Kovanov Black glyph ${g}`}
             >
               /{g}
             </button>
           ))}
           <span className="ml-2 font-mono-tech text-[11px] text-[var(--ink-muted)] hidden sm:inline">
-            Kovanov · {glyph.code}
+            Kovanov Black · {glyph.code}
           </span>
         </div>
 
@@ -70,17 +188,6 @@ export function BezierSpecimen() {
           </button>
           <button
             type="button"
-            onClick={() => setShowMetrics((v) => !v)}
-            className={`px-3 h-9 text-xs font-mono-tech border transition-colors cursor-pointer ${
-              showMetrics
-                ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]'
-                : 'border-[var(--rule)] text-[var(--ink-secondary)] hover:border-[var(--ink)]'
-            }`}
-          >
-            Zones
-          </button>
-          <button
-            type="button"
             onClick={() => setShowNodes((v) => !v)}
             className={`px-3 h-9 text-xs font-mono-tech border transition-colors cursor-pointer ${
               showNodes
@@ -93,144 +200,51 @@ export function BezierSpecimen() {
         </div>
       </div>
 
-      {/* Real Shape-Based OpenType Canvas */}
-      <div className="relative bg-[var(--surface)] select-none overflow-hidden">
+      {/* Pure Large Shape Canvas + Optical Magnifying Loupe on Hover */}
+      <div
+        ref={stageRef}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={() => setLoupe(null)}
+        className="relative bg-[var(--surface)] select-none overflow-hidden p-4 sm:p-6 cursor-none sm:cursor-crosshair"
+      >
         <svg
+          ref={svgRef}
           viewBox={`${vbMinX} ${vbMinY} ${vbWidth} ${vbHeight}`}
-          className="w-full h-auto block max-h-[410px] sm:max-h-[450px]"
+          className="w-full h-[340px] sm:h-[430px] block"
+          preserveAspectRatio="xMidYMid meet"
           role="img"
-          aria-label={`OpenType contour outline of Kovanov SemiBold letter ${glyphKey} showing nodes at extremes and Bezier handles.`}
+          aria-label={`OpenType contour outline of Kovanov Black letter ${glyphKey} highlighting nodes at extremes.`}
         >
-          {/* Alignment Zones & Metric Guides (Glyphs-style warm bands + coral guides) */}
-          {showMetrics && (
-            <g>
-              {/* Warm Overshoot Alignment Zones */}
-              <rect
-                x={vbMinX}
-                y={-m.capHeight - 16}
-                width={vbWidth}
-                height={18}
-                fill="#d6b892"
-                opacity="0.22"
-              />
-              <rect
-                x={vbMinX}
-                y={-m.xHeight - 14}
-                width={vbWidth}
-                height={16}
-                fill="#d6b892"
-                opacity="0.18"
-              />
-              <rect
-                x={vbMinX}
-                y={0}
-                width={vbWidth}
-                height={18}
-                fill="#d6b892"
-                opacity="0.22"
-              />
-
-              {/* Horizontal metric hairlines */}
-              <g stroke="var(--rule)" strokeWidth="1.5">
-                <line x1={vbMinX} y1={-m.capHeight} x2={vbMinX + vbWidth} y2={-m.capHeight} />
-                <line x1={vbMinX} y1={-m.xHeight} x2={vbMinX + vbWidth} y2={-m.xHeight} strokeDasharray="6 6" />
-                <line x1={vbMinX} y1={0} x2={vbMinX + vbWidth} y2={0} />
-                <line x1={vbMinX} y1={-m.descender} x2={vbMinX + vbWidth} y2={-m.descender} strokeDasharray="6 6" opacity="0.6" />
-              </g>
-
-              {/* Left & Right Sidebearing Verticals */}
-              <g stroke="#e05a47" strokeWidth="1.5" opacity="0.45">
-                <line x1={0} y1={vbMinY} x2={0} y2={vbMinY + vbHeight} />
-                <line x1={glyph.advance} y1={vbMinY} x2={glyph.advance} y2={vbMinY + vbHeight} />
-              </g>
-
-              {/* Metric Labels */}
-              <g className="font-mono-tech fill-[var(--ink-muted)]" fontSize="22">
-                <text x={vbMinX + 18} y={-m.capHeight - 24}>CAP {m.capHeight}</text>
-                <text x={vbMinX + 18} y={-m.xHeight - 22}>X-H {m.xHeight}</text>
-                <text x={vbMinX + 18} y={42}>BASE 0</text>
-                <text x={glyph.advance + 14} y={-m.capHeight + 24} fill="#e05a47" opacity="0.8">
-                  W {glyph.advance}
-                </text>
-              </g>
-            </g>
-          )}
-
-          {/* Real OpenType-PS Compound Contour Shape */}
-          <path
-            d={glyph.d}
-            fillRule="evenodd"
-            fill={fillMode === 'solid' ? 'var(--ink)' : 'var(--accent-soft)'}
-            fillOpacity={fillMode === 'solid' ? 0.94 : 0.45}
-            stroke="var(--ink)"
-            strokeWidth={fillMode === 'solid' ? 1.5 : 3.2}
-            strokeLinejoin="miter"
-          />
-
-          {/* Bezier Off-Curve Handles + On-Curve Nodes at Extremes */}
-          {showNodes && (
-            <g>
-              {/* Off-curve tangent arms & control circles */}
-              {glyph.handles.map((h, i) => (
-                <g key={i}>
-                  <line
-                    x1={h.ax}
-                    y1={h.ay}
-                    x2={h.hx}
-                    y2={h.hy}
-                    stroke="#8e8b82"
-                    strokeWidth="2"
-                    opacity="0.78"
-                  />
-                  <circle
-                    cx={h.hx}
-                    cy={h.hy}
-                    r="5.5"
-                    fill="var(--surface)"
-                    stroke="#6b6860"
-                    strokeWidth="2"
-                  />
-                </g>
-              ))}
-
-              {/* On-curve nodes: Blue Square = Corner, Green Circle = Smooth Extreme */}
-              {glyph.nodes.map((node, i) => {
-                const isHovered = hoveredNode === node
-                if (node.kind === 'smooth') {
-                  return (
-                    <circle
-                      key={i}
-                      cx={node.x}
-                      cy={node.y}
-                      r={isHovered ? 12 : 8.5}
-                      fill={isHovered ? '#16a34a' : 'var(--surface)'}
-                      stroke="#16a34a"
-                      strokeWidth="3"
-                      className="cursor-crosshair transition-all duration-100"
-                      onMouseEnter={() => setHoveredNode(node)}
-                      onMouseLeave={() => setHoveredNode(null)}
-                    />
-                  )
-                }
-                return (
-                  <rect
-                    key={i}
-                    x={node.x - (isHovered ? 10 : 7.5)}
-                    y={node.y - (isHovered ? 10 : 7.5)}
-                    width={isHovered ? 20 : 15}
-                    height={isHovered ? 20 : 15}
-                    fill={isHovered ? '#2563eb' : 'var(--surface)'}
-                    stroke="#2563eb"
-                    strokeWidth="3"
-                    className="cursor-crosshair transition-all duration-100"
-                    onMouseEnter={() => setHoveredNode(node)}
-                    onMouseLeave={() => setHoveredNode(null)}
-                  />
-                )
-              })}
-            </g>
-          )}
+          {renderGlyphVector(false)}
         </svg>
+
+        {/* Circular Optical Magnifying Loupe (2.4x Zoom-In) */}
+        {loupe && (
+          <div
+            aria-hidden="true"
+            style={{
+              left: `${loupe.px}px`,
+              top: `${loupe.py}px`,
+            }}
+            className="hidden sm:block pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[164px] h-[164px] rounded-full border-2 border-[var(--accent)] bg-[var(--surface)] shadow-[0_18px_40px_rgba(0,0,0,0.28)] overflow-hidden z-30"
+          >
+            <svg
+              viewBox={`${loupe.svgX - loupeSpan / 2} ${loupe.svgY - loupeSpan / 2} ${loupeSpan} ${loupeSpan}`}
+              className="w-full h-full block"
+              preserveAspectRatio="xMidYMid meet"
+            >
+              {renderGlyphVector(true)}
+            </svg>
+            {/* Subtle loupe crosshair + 2.4x badge */}
+            <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+              <div className="w-3 h-px bg-[var(--accent)]/60" />
+              <div className="h-3 w-px bg-[var(--accent)]/60 absolute" />
+            </div>
+            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 font-mono-tech text-[9px] px-1.5 py-0.5 bg-[var(--accent)] text-[var(--on-accent)]">
+              2.4×
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Bottom Telemetry Bar */}
@@ -238,9 +252,9 @@ export function BezierSpecimen() {
         <span>
           {hoveredNode
             ? `${hoveredNode.kind.toUpperCase()} NODE · (${Math.round(hoveredNode.x)}, ${Math.round(-hoveredNode.y)}) UPM`
-            : `${cornerCount} corner · ${smoothCount} extreme smooth · ${glyph.handles.length} handles`}
+            : `${cornerCount} corner · ${smoothCount} extreme smooth · Hover to inspect 2.4×`}
         </span>
-        <span className="text-[var(--ink-muted)]">Subqi Studio · UPM {m.upm}</span>
+        <span className="text-[var(--ink-muted)]">Subqi Studio</span>
       </div>
     </div>
   )

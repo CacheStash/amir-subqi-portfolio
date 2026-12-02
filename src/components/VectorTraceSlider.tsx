@@ -3,8 +3,9 @@ import { MoveHorizontal } from 'lucide-react'
 import { KOVANOV_DATA } from '../data/kovanovOutlines'
 
 /**
- * Interactive Vector Proof Comparator using real Kovanov SemiBold contours ("SUBQI"):
- * Left = Colored editorial display block, Right = OpenType outline with nodes at extremes & Bezier handles.
+ * Interactive Vector Proof Comparator using real Kovanov Black contours ("SUBQI"):
+ * Left = Colored editorial display block, Right = Clean Hero-style OpenType outline
+ * with prominent Nodes at Extremes & Bezier handles on archival paper.
  */
 export function VectorTraceSlider() {
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -16,11 +17,12 @@ export function VectorTraceSlider() {
   const totalNodes = word.glyphs.reduce((sum, g) => sum + g.nodes.length, 0)
   const totalHandles = word.glyphs.reduce((sum, g) => sum + g.handles.length, 0)
 
-  const padX = 160
+  // Tight framing around SUBQI so letters & nodes look bold, clear, and heroic
+  const padX = 120
   const vbMinX = -padX
   const vbWidth = word.totalWidth + padX * 2
-  const vbMinY = -m.ascender - 70
-  const vbHeight = m.ascender - m.descender + 140
+  const vbMinY = -m.capHeight - 95
+  const vbHeight = m.capHeight + 215
 
   const updateFromClientX = (clientX: number) => {
     if (!containerRef.current) return
@@ -49,7 +51,7 @@ export function VectorTraceSlider() {
         <div className="flex items-center gap-2.5">
           <span className="inline-block w-2 h-2 bg-[var(--accent)]" aria-hidden="true" />
           <span className="font-mono-tech text-xs text-[var(--ink)]">
-            VECTOR OUTLINE &amp; NODES AT EXTREMES · KOVANOV SEMIBOLD
+            VECTOR OUTLINE &amp; NODES AT EXTREMES · KOVANOV BLACK
           </span>
         </div>
         <span className="font-mono-tech text-xs text-[var(--ink-muted)]">
@@ -64,9 +66,9 @@ export function VectorTraceSlider() {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="relative h-[260px] sm:h-[340px] lg:h-[380px] w-full select-none cursor-ew-resize touch-none overflow-hidden"
+        className="relative h-[260px] sm:h-[340px] lg:h-[400px] w-full select-none cursor-ew-resize touch-none overflow-hidden"
         role="slider"
-        aria-label="Compare solid colored Kovanov display typography against its OpenType Bezier outline with nodes at extremes"
+        aria-label="Compare solid colored Kovanov Black display typography against its OpenType Bezier outline with nodes at extremes"
         aria-valuemin={8}
         aria-valuemax={92}
         aria-valuenow={Math.round(split)}
@@ -76,40 +78,24 @@ export function VectorTraceSlider() {
           if (e.key === 'ArrowRight') setSplit((s) => Math.min(92, s + 4))
         }}
       >
-        {/* RIGHT / BASE LAYER: OpenType Outline + Nodes at Extremes + Bezier Handles */}
-        <div className="absolute inset-0 z-0 bg-[#faf9f5] dark:bg-[#0d0d0c]">
-          <div
-            className="absolute inset-0 opacity-30"
-            style={{
-              backgroundImage:
-                'linear-gradient(to right, var(--rule) 1px, transparent 1px), linear-gradient(to bottom, var(--rule) 1px, transparent 1px)',
-              backgroundSize: '28px 28px',
-            }}
-          />
-
+        {/* RIGHT / BASE LAYER: Clean Hero-Style OpenType Outline + Large Nodes at Extremes */}
+        <div className="absolute inset-0 z-0 bg-[var(--surface)]">
           <svg
             viewBox={`${vbMinX} ${vbMinY} ${vbWidth} ${vbHeight}`}
             className="w-full h-full relative z-10"
             preserveAspectRatio="xMidYMid meet"
           >
-            {/* Alignment Zones & Guides */}
-            <rect x={vbMinX} y={-m.capHeight - 18} width={vbWidth} height={20} fill="#d6b892" opacity="0.24" />
-            <rect x={vbMinX} y={0} width={vbWidth} height={20} fill="#d6b892" opacity="0.24" />
-            <line x1={vbMinX} y1={-m.capHeight} x2={vbMinX + vbWidth} y2={-m.capHeight} stroke="#e05a47" strokeWidth="2" opacity="0.4" />
-            <line x1={vbMinX} y1={0} x2={vbMinX + vbWidth} y2={0} stroke="#e05a47" strokeWidth="2" opacity="0.4" />
-
             {word.glyphs.map((g, gi) => (
               <g key={`${g.char}-${gi}`} transform={`translate(${g.offsetX}, 0)`}>
-                {/* Sidebearing hairline */}
-                <line x1={0} y1={vbMinY} x2={0} y2={vbMinY + vbHeight} stroke="#e05a47" strokeWidth="1.5" opacity="0.22" />
-
-                {/* Crisp OpenType Contour Outline */}
+                {/* Crisp OpenType Contour Outline (Hero Style) */}
                 <path
                   d={g.d}
                   fillRule="evenodd"
-                  fill="rgba(0, 68, 255, 0.06)"
+                  fill="var(--accent-soft)"
+                  fillOpacity="0.45"
                   stroke="var(--ink)"
-                  strokeWidth="4.2"
+                  strokeWidth="6.5"
+                  strokeLinejoin="miter"
                 />
 
                 {/* Off-curve Bezier handles */}
@@ -120,43 +106,43 @@ export function VectorTraceSlider() {
                       y1={h.ay}
                       x2={h.hx}
                       y2={h.hy}
-                      stroke="#8e8b82"
-                      strokeWidth="2.4"
-                      opacity="0.8"
+                      stroke="#7e7b73"
+                      strokeWidth="4.2"
+                      opacity="0.85"
                     />
                     <circle
                       cx={h.hx}
                       cy={h.hy}
-                      r="6.5"
+                      r="11"
                       fill="var(--surface)"
-                      stroke="#6b6860"
-                      strokeWidth="2.4"
+                      stroke="#57554f"
+                      strokeWidth="4"
                     />
                   </g>
                 ))}
 
-                {/* On-curve nodes: Blue Square (Corner) + Green Circle (Smooth Extreme) */}
+                {/* Prominent On-Curve Nodes: Blue Square (Corner) + Green Circle (Smooth Extreme) */}
                 {g.nodes.map((n, ni) =>
                   n.kind === 'smooth' ? (
                     <circle
                       key={ni}
                       cx={n.x}
                       cy={n.y}
-                      r="10"
+                      r="18"
                       fill="var(--surface)"
                       stroke="#16a34a"
-                      strokeWidth="3.8"
+                      strokeWidth="6.5"
                     />
                   ) : (
                     <rect
                       key={ni}
-                      x={n.x - 9}
-                      y={n.y - 9}
-                      width="18"
-                      height="18"
+                      x={n.x - 16}
+                      y={n.y - 16}
+                      width="32"
+                      height="32"
                       fill="var(--surface)"
                       stroke="#2563eb"
-                      strokeWidth="3.8"
+                      strokeWidth="6.5"
                     />
                   ),
                 )}
@@ -187,7 +173,7 @@ export function VectorTraceSlider() {
           </svg>
 
           <span className="absolute bottom-4 left-4 z-20 font-mono-tech text-[11px] px-2.5 py-1 bg-white text-[#0044ff] font-medium">
-            SOLID COLOR BLOCK · KOVANOV
+            SOLID COLOR BLOCK · KOVANOV BLACK
           </span>
         </div>
 

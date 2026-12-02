@@ -45,9 +45,9 @@ export const FOUNDRY_FONT_SPECS: Record<string, DisplayFontSpec> = {
     family: 'BombasBriswoodEng',
     assetPath: '/metrics/m-briswood-eng.dat',
   },
-  briswoodOut: {
-    family: 'BombasBriswoodOut',
-    assetPath: '/metrics/m-briswood-out.dat',
+  briswoodCnt: {
+    family: 'BombasBriswoodCnt',
+    assetPath: '/metrics/m-briswood-cnt.dat',
   },
   bilgosia: {
     family: 'SubqiBilgosia',

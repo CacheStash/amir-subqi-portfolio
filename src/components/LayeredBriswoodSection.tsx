@@ -5,49 +5,58 @@ import { FOUNDRY_FONT_SPECS, preloadFoundryMetrics } from '../utils/displayMetri
 interface PalettePreset {
   id: string
   name: string
+  stageBg: string
   ext2: string
   ext1: string
+  contour: string
   base: string
   engraved: string
-  outline: string
 }
 
+/**
+ * Chromatic layer presets modeled directly after Bombastype's Briswood Home preset:
+ * Back -> Front: Extrude II -> Extrude I -> Contour -> Base Fill (Regular) -> Engraved
+ */
 const PALETTES: PalettePreset[] = [
+  {
+    id: 'botanical-bombastype',
+    name: 'Bombastype Classic',
+    stageBg: '#efe9dc',
+    ext2: '#89B86B',
+    ext1: '#3E7A28',
+    contour: '#FDF6E4',
+    base: '#0B3411',
+    engraved: '#5C9638',
+  },
   {
     id: 'cobalt-press',
     name: 'Cobalt Press',
-    ext2: '#0b1c48',
-    ext1: '#0044ff',
-    base: '#faf9f5',
-    engraved: '#0044ff',
-    outline: '#111110',
+    stageBg: '#eae8e1',
+    ext2: '#93B4FF',
+    ext1: '#0044FF',
+    contour: '#FFFFFF',
+    base: '#0D1B44',
+    engraved: '#4D88FF',
   },
   {
-    id: 'vermilion',
+    id: 'vermilion-ink',
     name: 'Vermilion Ink',
-    ext2: '#1a1918',
-    ext1: '#d9381e',
-    base: '#f4efe6',
-    engraved: '#1a1918',
-    outline: '#111110',
-  },
-  {
-    id: 'foundry-gold',
-    name: 'Foundry Brass',
-    ext2: '#141413',
-    ext1: '#c68b2c',
-    base: '#f6f2e9',
-    engraved: '#7a4f10',
-    outline: '#141413',
+    stageBg: '#f2ece2',
+    ext2: '#E7A28C',
+    ext1: '#C8371D',
+    contour: '#FFFBF2',
+    base: '#1B1715',
+    engraved: '#D95338',
   },
 ]
 
+// Exact back-to-front registration order matching Bombastype Home.tsx
 const LAYER_META = [
   { key: 'ext2', label: 'Extrude II', family: FOUNDRY_FONT_SPECS.briswoodExt2.family, depth: -2 },
   { key: 'ext1', label: 'Extrude I', family: FOUNDRY_FONT_SPECS.briswoodExt.family, depth: -1 },
-  { key: 'base', label: 'Base Fill', family: FOUNDRY_FONT_SPECS.briswoodReg.family, depth: 0 },
-  { key: 'engraved', label: 'Engraved', family: FOUNDRY_FONT_SPECS.briswoodEng.family, depth: 1 },
-  { key: 'outline', label: 'Outline', family: FOUNDRY_FONT_SPECS.briswoodOut.family, depth: 2 },
+  { key: 'contour', label: 'Contour', family: FOUNDRY_FONT_SPECS.briswoodCnt.family, depth: 0 },
+  { key: 'base', label: 'Base Fill', family: FOUNDRY_FONT_SPECS.briswoodReg.family, depth: 1 },
+  { key: 'engraved', label: 'Engraved', family: FOUNDRY_FONT_SPECS.briswoodEng.family, depth: 2 },
 ] as const
 
 type LayerKey = (typeof LAYER_META)[number]['key']
@@ -60,20 +69,20 @@ export function LayeredBriswoodSection() {
   const [visible, setVisible] = useState<Record<LayerKey, boolean>>({
     ext2: true,
     ext1: true,
+    contour: true,
     base: true,
     engraved: true,
-    outline: true,
   })
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
     let mounted = true
     preloadFoundryMetrics([
-      'briswoodReg',
-      'briswoodExt',
       'briswoodExt2',
+      'briswoodExt',
+      'briswoodCnt',
+      'briswoodReg',
       'briswoodEng',
-      'briswoodOut',
     ]).then(() => {
       if (mounted) setReady(true)
     })
@@ -82,7 +91,6 @@ export function LayeredBriswoodSection() {
     }
   }, [])
 
-  // Gentle auto-cycle between exploded isometric stack and locked chromatic lockup
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (!autoCycle || prefersReduced) return
@@ -109,9 +117,9 @@ export function LayeredBriswoodSection() {
               Stacking
             </h2>
             <p className="mt-3 text-sm sm:text-base text-[var(--ink-secondary)] max-w-xl">
-              Five precision-registered cuts of <strong>Briswood</strong> (Bombastype Foundry)
-              engineered to align on identical horizontal metrics — explode the stack to inspect
-              each chromatic plate.
+              Five precision-registered plates of <strong>Briswood</strong> (Bombastype Foundry) —
+              Extrude II, Extrude I, Contour, Base Fill, and Engraved — locking together with
+              OpenType alternates active.
             </p>
           </div>
 
@@ -126,7 +134,6 @@ export function LayeredBriswoodSection() {
           </a>
         </div>
 
-        {/* Interactive Stage */}
         <div className="mt-10 border border-[var(--rule)] bg-[var(--surface)] overflow-hidden">
           {/* Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-[var(--rule)] bg-[var(--surface-subtle)]/40">
@@ -157,7 +164,6 @@ export function LayeredBriswoodSection() {
               </button>
             </div>
 
-            {/* Palette Presets */}
             <div className="flex flex-wrap items-center gap-1.5">
               {PALETTES.map((p) => (
                 <button
@@ -176,38 +182,37 @@ export function LayeredBriswoodSection() {
             </div>
           </div>
 
-          {/* 3D Isometric Stacking Display Canvas */}
+          {/* High-Contrast Archival Stage */}
           <div
             onMouseEnter={() => {
               setAutoCycle(false)
               setExploded(true)
             }}
             onMouseLeave={() => setExploded(false)}
-            className="relative min-h-[290px] sm:min-h-[370px] flex items-center justify-center px-6 py-16 overflow-hidden select-none bg-[#ece9e0] dark:bg-[#111110]"
+            style={{ backgroundColor: palette.stageBg }}
+            className="relative min-h-[300px] sm:min-h-[380px] flex items-center justify-center px-6 py-16 overflow-hidden select-none transition-colors duration-300"
           >
-            {/* Architectural crosshair background */}
             <div
-              className="absolute inset-0 opacity-35 pointer-events-none"
+              className="absolute inset-0 opacity-25 pointer-events-none"
               style={{
-                backgroundImage: 'radial-gradient(var(--ink-muted) 1px, transparent 1px)',
+                backgroundImage: 'radial-gradient(#57554f 1px, transparent 1px)',
                 backgroundSize: '24px 24px',
               }}
             />
 
             <div className="relative flex items-center justify-center w-full">
-              {/* Invisible sizer to hold exact text footprint */}
               <span
                 aria-hidden="true"
                 style={{
-                  fontFamily: `'${FOUNDRY_FONT_SPECS.briswoodReg.family}', sans-serif`,
-                  fontSize: 'clamp(3.2rem, 10.5vw, 8.5rem)',
+                  fontFamily: `'${FOUNDRY_FONT_SPECS.briswoodReg.family}', serif`,
+                  fontFeatureSettings: '"salt" 1, "aalt" 1, "dlig" 1',
+                  fontSize: 'clamp(3.2rem, 10.5vw, 8.8rem)',
                 }}
                 className="invisible leading-none whitespace-nowrap tracking-[0.02em]"
               >
                 {text || 'BRISWOOD'}
               </span>
 
-              {/* 5 Stacked Real Briswood Font Layers */}
               {LAYER_META.map((layer) => {
                 const isOn = visible[layer.key]
                 const dx = exploded ? layer.depth * 24 : 0
@@ -220,8 +225,9 @@ export function LayeredBriswoodSection() {
                     key={layer.key}
                     aria-hidden={layer.key !== 'base'}
                     style={{
-                      fontFamily: `'${layer.family}', sans-serif`,
-                      fontSize: 'clamp(3.2rem, 10.5vw, 8.5rem)',
+                      fontFamily: `'${layer.family}', serif`,
+                      fontFeatureSettings: '"salt" 1, "aalt" 1, "dlig" 1',
+                      fontSize: 'clamp(3.2rem, 10.5vw, 8.8rem)',
                       color,
                       opacity: ready ? (isOn ? 1 : 0) : 0.25,
                       transform: `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`,
@@ -234,7 +240,7 @@ export function LayeredBriswoodSection() {
               })}
             </div>
 
-            <span className="absolute bottom-4 left-5 font-mono-tech text-[11px] text-[var(--ink-muted)]">
+            <span className="absolute bottom-4 left-5 font-mono-tech text-[11px] text-[#57554f]">
               Hover canvas to explode layers · {exploded ? 'EXPLODED (5 PLATES)' : 'REGISTERED LOCKUP'}
             </span>
           </div>
