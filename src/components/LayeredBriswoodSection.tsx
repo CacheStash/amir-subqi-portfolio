@@ -143,8 +143,8 @@ export function LayeredBriswoodSection() {
     }
   }, [])
 
-  // Compute explosion factor 0..1: peaks cleanly in the middle of the section on scroll, or forced via hover/mode
-  const scrollCurve = Math.max(0, Math.min(1, (scrollProgress - 0.14) / 0.42))
+  // Hold 100% flat lockup as section enters view; smoothly explode once user scrolls into center (0.38 -> 0.72)
+  const scrollCurve = Math.max(0, Math.min(1, (scrollProgress - 0.38) / 0.34))
   const explodeFactor =
     viewMode === 'flat'
       ? 0
@@ -262,31 +262,6 @@ export function LayeredBriswoodSection() {
                   backgroundSize: '22px 22px',
                 }}
               />
-
-              {/* Dynamic Corner Registration Frame on Plate Spotlight */}
-              <div
-                aria-hidden="true"
-                className={`absolute inset-5 pointer-events-none transition-all duration-300 ${
-                  activeLayerMeta ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
-                }`}
-              >
-                <span
-                  className="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2"
-                  style={{ borderColor: activeLayerMeta?.highlightColor ?? '#e84414' }}
-                />
-                <span
-                  className="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2"
-                  style={{ borderColor: activeLayerMeta?.highlightColor ?? '#e84414' }}
-                />
-                <span
-                  className="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2"
-                  style={{ borderColor: activeLayerMeta?.highlightColor ?? '#e84414' }}
-                />
-                <span
-                  className="absolute bottom-0 right-0 w-5 h-5 border-b-2 border-r-2"
-                  style={{ borderColor: activeLayerMeta?.highlightColor ?? '#e84414' }}
-                />
-              </div>
 
               {/* 3D Isometric Plane */}
               <div

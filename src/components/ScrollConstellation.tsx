@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
 
-interface StarNode {
-  nx: number // normalized 0..1
-  ny: number // normalized 0..1
+interface WorldNode {
+  nx: number      // -0.14 .. 1.14 (bleeds organically beyond left/right screen edges)
+  ny: number      // 0 .. 1 across full document height
   r: number
+  parallax: number // 0.55 (deep sky) or 0.85 (near mesh) for 3D depth
   phase: number
   isPrimary: boolean
 }
@@ -13,7 +14,6 @@ interface Edge {
   b: number
 }
 
-// Deterministic pseudo-random generator so the polygon constellation is stable & balanced
 function seededRandom(seed: number) {
   let s = seed
   return () => {
@@ -22,39 +22,42 @@ function seededRandom(seed: number) {
   }
 }
 
-function buildConstellation(count: number): { nodes: StarNode[]; edges: Edge[] } {
-  const rand = seededRandom(2012)
-  const nodes: StarNode[] = []
+function buildWorldConstellation(count: number): { nodes: WorldNode[]; edges: Edge[] } {
+  const rand = seededRandom(4096)
+  const nodes: WorldNode[] = []
 
-  // Stratified jittered grid so points cover the viewport evenly like a Delaunay mesh
-  const cols = Math.round(Math.sqrt(count * 1.45))
+  // Bleed horizontally (-0.14..1.14) and span the entire vertical document (-0.02..1.03)
+  const cols = 7
   const rows = Math.ceil(count / cols)
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       if (nodes.length >= count) break
-      const nx = Math.max(0.02, Math.min(0.98, (c + 0.15 + rand() * 0.7) / cols))
-      const ny = Math.max(0.02, Math.min(0.98, (r + 0.15 + rand() * 0.7) / rows))
+      const nx = -0.14 + ((c + 0.1 + rand() * 0.8) / cols) * 1.28
+      const ny = -0.02 + ((r + 0.1 + rand() * 0.8) / rows) * 1.05
+      const isNear = rand() > 0.42
       nodes.push({
         nx,
         ny,
-        r: rand() > 0.76 ? 2.2 : 1.35,
+        r: rand() > 0.78 ? 2.3 : 1.35,
+        parallax: isNear ? 0.84 : 0.54,
         phase: rand() * Math.PI * 2,
-        isPrimary: rand() > 0.78,
+        isPrimary: rand() > 0.76,
       })
     }
   }
 
-  // Connect each node to its 2–3 nearest neighbors within threshold to form clean polygon triangulation
+  // Connect nearby nodes within the same depth plane to form overlapping organic polygons
   const edges: Edge[] = []
   const seen = new Set<string>()
   for (let i = 0; i < nodes.length; i++) {
     const dists: Array<{ j: number; d: number }> = []
     for (let j = 0; j < nodes.length; j++) {
       if (i === j) continue
-      const dx = (nodes[i].nx - nodes[j].nx) * 1.45
-      const dy = nodes[i].ny - nodes[j].ny
+      if (Math.abs(nodes[i].parallax - nodes[j].parallax) > 0.1) continue
+      const dx = nodes[i].nx - nodes[j].nx
+      const dy = (nodes[i].ny - nodes[j].ny) * 5.2 // scale vertical aspect for tall landing page
       const d = Math.hypot(dx, dy)
-      if (d < 0.24) dists.push({ j, d })
+      if (d < 0.34) dists.push({ j, d })
     }
     dists.sort((a, b) => a.d - b.d)
     for (const n of dists.slice(0, 3)) {
@@ -71,14 +74,14 @@ function buildConstellation(count: number): { nodes: StarNode[]; edges: Edge[] }
   return { nodes, edges }
 }
 
-const CONSTELLATION = buildConstellation(68)
+const WORLD_CONSTELLATION = buildWorldConstellation(210)
 
 /**
- * Scroll-Aware Polygon Mesh & Constellation Background.
- * - At top of page (scroll 0%), only upper ~18% of nodes are softly lit; lower screen stays dormant.
- * - As the user scrolls down (0% -> 100%), an activation horizon sweeps downward, illuminating
- *   nodes and drawing polygon constellation edges progressively until 100% is lit at the footer.
- * - Subtle opacity so foreground typography remains 100% legible across all sections.
+ * Full-Page World-Space Scroll-Aware Constellation Mesh.
+ * - Spans the ENTIRE document height and bleeds past left/right viewport edges (no rigid box).
+ * - Two parallax depth layers (0.54x & 0.84x) create genuine 3D spatial depth while scrolling.
+ * - An illumination wave sweeps downward with scroll progress, lighting up stars & polygons
+ *   progressively until 100% is illuminated at the bottom of the page.
  */
 export function ScrollConstellation({ dark }: { dark: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -92,148 +95,131 @@ export function ScrollConstellation({ dark }: { dark: boolean }) {
     if (!ctx) return
 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    let width = window.innerWidth
-    let height = window.innerHeight
-    let scrollPct = 0
-    let smoothPct = 0
+    let vw = window.innerWidth
+    let vh = window.innerHeight
+    let docH = Math.max(vh * 2, document.documentElement.scrollHeight)
+    let targetScrollY = window.scrollY
+    let smoothScrollY = window.scrollY
     let pointerX = -999
     let pointerY = -999
     let rafId = 0
 
     const resize = () => {
-      width = window.innerWidth
-      height = window.innerHeight
+      vw = window.innerWidth
+      vh = window.innerHeight
+      docH = Math.max(vh * 2, document.documentElement.scrollHeight)
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      canvas.width = width * dpr
-      canvas.height = height * dpr
-      canvas.style.width = `${width}px`
-      canvas.style.height = `${height}px`
+      canvas.width = vw * dpr
+      canvas.height = vh * dpr
+      canvas.style.width = `${vw}px`
+      canvas.style.height = `${vh}px`
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
 
-    const computeScroll = () => {
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
-      scrollPct = Math.max(0, Math.min(1, window.scrollY / maxScroll))
-    }
+    const draw = (now: number) => {
+      smoothScrollY += (targetScrollY - smoothScrollY) * (prefersReduced ? 1 : 0.14)
+      ctx.clearRect(0, 0, vw, vh)
 
-    const draw = () => {
-      // Smoothly ease scroll horizon
-      smoothPct += (scrollPct - smoothPct) * (prefersReduced ? 1 : 0.12)
-      ctx.clearRect(0, 0, width, height)
-
-      // Activation horizon starts at 18% of viewport height at scroll=0, sweeps to 112% at scroll=100%
-      const horizonY = 0.18 + smoothPct * 0.94
+      const maxScroll = Math.max(1, docH - vh)
+      const scrollPct = Math.max(0, Math.min(1, smoothScrollY / maxScroll))
+      // Activation wave sweeps from upper-third of viewport at top -> full bottom at scroll=100%
+      const revealScreenY = vh * (0.28 + scrollPct * 0.92)
+      const t = prefersReduced ? 0 : now * 0.00045
       const isDark = darkRef.current
 
-      // Subtle base & lit colors that never overpower foreground text
-      const lineBase = isDark ? 'rgba(180, 198, 255,' : 'rgba(17, 17, 16,'
+      const lineBase = isDark ? 'rgba(185, 204, 255,' : 'rgba(17, 17, 16,'
       const accentRgb = isDark ? 'rgba(92, 150, 255,' : 'rgba(0, 68, 255,'
 
-      const getActivation = (ny: number) => {
-        const diff = horizonY - ny
-        if (diff <= -0.08) return 0
-        if (diff >= 0.16) return 1
-        return (diff + 0.08) / 0.24
-      }
+      // Precompute screen positions with parallax + gentle organic float
+      const coords = WORLD_CONSTELLATION.nodes.map((n) => {
+        const worldSpan = docH * n.parallax + vh * (1 - n.parallax)
+        const baseY = n.ny * worldSpan - smoothScrollY * n.parallax
+        const driftX = prefersReduced ? 0 : Math.sin(t + n.phase) * 9
+        const driftY = prefersReduced ? 0 : Math.cos(t * 0.85 + n.phase) * 7
+        const x = n.nx * vw + driftX
+        const y = baseY + driftY
 
-      // 1. Draw polygon constellation edges
+        // Activation 0..1 based on whether this star is above the sweeping scroll horizon
+        const diff = revealScreenY - y
+        const act = diff <= -90 ? 0 : diff >= 170 ? 1 : (diff + 90) / 260
+        return { x, y, act }
+      })
+
+      // 1. Draw visible overlapping polygon edges
       ctx.lineWidth = 0.85
-      for (const edge of CONSTELLATION.edges) {
-        const na = CONSTELLATION.nodes[edge.a]
-        const nb = CONSTELLATION.nodes[edge.b]
-        const act = Math.min(getActivation(na.ny), getActivation(nb.ny))
+      for (const edge of WORLD_CONSTELLATION.edges) {
+        const a = coords[edge.a]
+        const b = coords[edge.b]
+        // Off-screen culling
+        if ((a.y < -120 && b.y < -120) || (a.y > vh + 120 && b.y > vh + 120)) continue
+        const act = Math.min(a.act, b.act)
         if (act <= 0.01) continue
 
-        const ax = na.nx * width
-        const ay = na.ny * height
-        const bx = nb.nx * width
-        const by = nb.ny * height
-
-        // Subtle pointer proximity highlight
-        const mx = (ax + bx) * 0.5
-        const my = (ay + by) * 0.5
+        const mx = (a.x + b.x) * 0.5
+        const my = (a.y + b.y) * 0.5
         const pDist = Math.hypot(mx - pointerX, my - pointerY)
-        const nearBoost = pDist < 150 ? (1 - pDist / 150) * 0.22 : 0
+        const nearBoost = pDist < 170 ? (1 - pDist / 170) * 0.2 : 0
 
-        const alpha = act * (isDark ? 0.14 : 0.09) + nearBoost * act
-        ctx.strokeStyle = nearBoost > 0.04 ? `${accentRgb}${alpha.toFixed(3)})` : `${lineBase}${alpha.toFixed(3)})`
+        const depthScale = WORLD_CONSTELLATION.nodes[edge.a].parallax > 0.7 ? 1 : 0.6
+        const alpha = (act * (isDark ? 0.14 : 0.09) + nearBoost * act) * depthScale
+        ctx.strokeStyle =
+          nearBoost > 0.04 ? `${accentRgb}${alpha.toFixed(3)})` : `${lineBase}${alpha.toFixed(3)})`
         ctx.beginPath()
-        ctx.moveTo(ax, ay)
-        ctx.lineTo(bx, by)
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
         ctx.stroke()
       }
 
-      // 2. Draw constellation nodes
-      for (const n of CONSTELLATION.nodes) {
-        const act = getActivation(n.ny)
-        const x = n.nx * width
-        const y = n.ny * height
-        const pDist = Math.hypot(x - pointerX, y - pointerY)
-        const nearBoost = pDist < 140 ? (1 - pDist / 140) * 0.35 : 0
+      // 2. Draw visible star nodes
+      for (let i = 0; i < WORLD_CONSTELLATION.nodes.length; i++) {
+        const n = WORLD_CONSTELLATION.nodes[i]
+        const c = coords[i]
+        if (c.y < -40 || c.y > vh + 40) continue
 
-        // Unlit bottom nodes remain barely perceptible dormant dots (0.04), lighting up smoothly on scroll
-        const baseAlpha = isDark ? 0.035 : 0.025
-        const litAlpha = isDark
-          ? n.isPrimary
-            ? 0.42
-            : 0.24
-          : n.isPrimary
-            ? 0.28
-            : 0.16
-        const alpha = baseAlpha + act * (litAlpha - baseAlpha) + nearBoost * act
+        const pDist = Math.hypot(c.x - pointerX, c.y - pointerY)
+        const nearBoost = pDist < 160 ? (1 - pDist / 160) * 0.34 : 0
+        const baseAlpha = isDark ? 0.03 : 0.02
+        const litAlpha = isDark ? (n.isPrimary ? 0.42 : 0.24) : n.isPrimary ? 0.28 : 0.16
+        const depthScale = n.parallax > 0.7 ? 1 : 0.65
+        const alpha = (baseAlpha + c.act * (litAlpha - baseAlpha) + nearBoost * c.act) * depthScale
 
         ctx.fillStyle =
-          (n.isPrimary && act > 0.5) || nearBoost > 0.05
-            ? `${accentRgb}${Math.min(0.7, alpha).toFixed(3)})`
-            : `${lineBase}${Math.min(0.6, alpha).toFixed(3)})`
+          (n.isPrimary && c.act > 0.45) || nearBoost > 0.05
+            ? `${accentRgb}${Math.min(0.68, alpha).toFixed(3)})`
+            : `${lineBase}${Math.min(0.55, alpha).toFixed(3)})`
 
         ctx.beginPath()
-        ctx.arc(x, y, n.r + act * 0.5 + nearBoost * 1.4, 0, Math.PI * 2)
+        ctx.arc(c.x, c.y, (n.r + c.act * 0.5 + nearBoost * 1.3) * depthScale, 0, Math.PI * 2)
         ctx.fill()
       }
 
-      if (Math.abs(scrollPct - smoothPct) > 0.001) {
-        rafId = requestAnimationFrame(draw)
-      } else {
-        rafId = 0
-      }
-    }
-
-    const schedule = () => {
-      if (!rafId) {
+      if (!prefersReduced) {
         rafId = requestAnimationFrame(draw)
       }
     }
 
     const onScroll = () => {
-      computeScroll()
-      schedule()
+      targetScrollY = window.scrollY
+      docH = Math.max(vh * 2, document.documentElement.scrollHeight)
+      if (prefersReduced) draw(performance.now())
     }
 
     const onMove = (e: PointerEvent) => {
       pointerX = e.clientX
       pointerY = e.clientY
-      schedule()
-    }
-
-    const onResize = () => {
-      resize()
-      computeScroll()
-      schedule()
     }
 
     resize()
-    computeScroll()
-    schedule()
+    rafId = requestAnimationFrame(draw)
 
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('pointermove', onMove, { passive: true })
-    window.addEventListener('resize', onResize, { passive: true })
+    window.addEventListener('resize', resize, { passive: true })
     return () => {
       cancelAnimationFrame(rafId)
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('resize', onResize)
+      window.removeEventListener('resize', resize)
     }
   }, [dark])
 
