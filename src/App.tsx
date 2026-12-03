@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   Check,
   Copy,
-  Grid3X3,
   Menu,
   Moon,
   Sun,
@@ -29,7 +28,6 @@ import { LayeredBriswoodSection } from './components/LayeredBriswoodSection'
 import { ScrollManifesto } from './components/ScrollManifesto'
 import { VectorTraceSlider } from './components/VectorTraceSlider'
 import { KerningLab } from './components/KerningLab'
-import { GridOverlay } from './components/GridOverlay'
 import { ProjectDrawer, type CaseSheetItem } from './components/ProjectDrawer'
 import { useElementScrollProgress, useInViewOnce } from './hooks/useScrollProgress'
 
@@ -115,7 +113,6 @@ const CASE_SHEETS: CaseSheetItem[] = [
 
 export default function App() {
   const [dark, setDark] = useState(true)
-  const [showGrid, setShowGrid] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const [activeSheet, setActiveSheet] = useState<CaseSheetItem | null>(null)
@@ -142,19 +139,8 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null
-      const isTyping =
-        target?.tagName === 'INPUT' ||
-        target?.tagName === 'TEXTAREA' ||
-        target?.isContentEditable
-
       if (e.key === 'Escape' && menuOpen) {
         setMenuOpen(false)
-        return
-      }
-      if (!isTyping && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'g') {
-        e.preventDefault()
-        setShowGrid((prev) => !prev)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -176,10 +162,9 @@ export default function App() {
       <ScrollConstellation dark={dark} />
       <Preloader />
       <DynamicCursorField />
-      <GridOverlay visible={showGrid} />
       <ProjectDrawer item={activeSheet} onClose={() => setActiveSheet(null)} />
 
-      {/* Sticky Swiss Header — no clock, desktop nav activates at lg (1024px) */}
+      {/* Sticky Swiss Header — clean right-aligned nav next to Light/Dark toggle */}
       <header className="sticky top-0 z-50 bg-[var(--canvas)]/80 backdrop-blur-md border-b border-[var(--rule)]">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
           <a
@@ -190,55 +175,42 @@ export default function App() {
             <span>AMIR SUBQI</span>
           </a>
 
-          <nav aria-label="Primary" className="hidden lg:flex items-center gap-7">
-            {NAV_ITEMS.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="text-sm font-medium text-[var(--ink-secondary)] hover:text-[var(--ink)] transition-colors py-2"
+          <div className="flex items-center gap-6 lg:gap-7">
+            <nav aria-label="Primary" className="hidden lg:flex items-center gap-7">
+              {NAV_ITEMS.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="text-sm font-medium text-[var(--ink-secondary)] hover:text-[var(--ink)] transition-colors py-2"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setDark((d) => !d)}
+                aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+                className={`w-10 h-10 flex items-center justify-center border border-[var(--rule)] hover:border-[var(--ink)] transition-colors cursor-pointer ${
+                  dark ? 'text-[var(--ink)]' : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
+                }`}
               >
-                {item.label}
-              </a>
-            ))}
-          </nav>
+                {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowGrid((v) => !v)}
-              aria-pressed={showGrid}
-              aria-label="Toggle 12-column baseline grid"
-              className={`hidden sm:inline-flex items-center gap-1.5 h-10 px-3 text-xs font-mono-tech border transition-colors cursor-pointer ${
-                showGrid
-                  ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]'
-                  : 'border-[var(--rule)] text-[var(--ink-secondary)] hover:border-[var(--ink)] hover:text-[var(--ink)]'
-              }`}
-            >
-              <Grid3X3 className="w-3.5 h-3.5" />
-              <span>Grid [G]</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDark((d) => !d)}
-              aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className={`w-10 h-10 flex items-center justify-center border border-[var(--rule)] hover:border-[var(--ink)] transition-colors cursor-pointer ${
-                dark ? 'text-[var(--ink)]' : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
-              }`}
-            >
-              {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMenuOpen((o) => !o)}
-              aria-expanded={menuOpen}
-              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="lg:hidden inline-flex items-center gap-2 h-10 px-3.5 border border-[var(--rule)] text-xs font-mono-tech text-[var(--ink)] hover:border-[var(--ink)] transition-colors cursor-pointer"
-            >
-              {menuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-              <span>{menuOpen ? 'Close' : 'Menu'}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setMenuOpen((o) => !o)}
+                aria-expanded={menuOpen}
+                aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                className="lg:hidden inline-flex items-center gap-2 h-10 px-3.5 border border-[var(--rule)] text-xs font-mono-tech text-[var(--ink)] hover:border-[var(--ink)] transition-colors cursor-pointer"
+              >
+                {menuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+                <span>{menuOpen ? 'Close' : 'Menu'}</span>
+              </button>
+            </div>
           </div>
         </div>
       </header>
