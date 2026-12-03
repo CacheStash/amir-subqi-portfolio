@@ -110,8 +110,8 @@ type ViewMode = 'scroll' | 'exploded' | 'flat'
  * side callout annotations and smooth color-shift spotlight on hover.
  */
 export function LayeredBriswoodSection() {
-  const sectionRef = useRef<HTMLElement | null>(null)
-  const scrollProgress = useElementScrollProgress(sectionRef, 0)
+  const stageBoxRef = useRef<HTMLDivElement | null>(null)
+  const scrollProgress = useElementScrollProgress(stageBoxRef, 0)
 
   const [text, setText] = useState('BRISWOOD')
   const [viewMode, setViewMode] = useState<ViewMode>('scroll')
@@ -143,14 +143,22 @@ export function LayeredBriswoodSection() {
     }
   }, [])
 
-  // Hold 100% flat lockup as section enters view; smoothly explode once user scrolls into center (0.38 -> 0.72)
-  const scrollCurve = Math.max(0, Math.min(1, (scrollProgress - 0.38) / 0.34))
+  // Symmetrical bell-curve anchored directly to the Briswood stage:
+  // 0..0.34 = 100% flat | 0.34..0.52 = explode 0->1 | 0.52..0.68 = hold 1 | 0.68..0.88 = collapse 1->0 back to flat
+  let scrollCurve = 0
+  if (scrollProgress >= 0.34 && scrollProgress < 0.52) {
+    scrollCurve = (scrollProgress - 0.34) / 0.18
+  } else if (scrollProgress >= 0.52 && scrollProgress <= 0.68) {
+    scrollCurve = 1
+  } else if (scrollProgress > 0.68 && scrollProgress <= 0.88) {
+    scrollCurve = 1 - (scrollProgress - 0.68) / 0.2
+  }
   const explodeFactor =
     viewMode === 'flat'
       ? 0
       : viewMode === 'exploded' || hoverStage || soloLayer !== null
         ? 1
-        : scrollCurve
+        : Math.max(0, Math.min(1, scrollCurve))
 
   const rotX = explodeFactor * 44
   const rotZ = explodeFactor * -14
@@ -162,7 +170,6 @@ export function LayeredBriswoodSection() {
 
   return (
     <section
-      ref={sectionRef}
       id="layered"
       className="border-b border-black/15 bg-[#e84414] text-white scroll-mt-16 relative overflow-hidden"
     >
@@ -198,7 +205,10 @@ export function LayeredBriswoodSection() {
         </div>
 
         {/* Main Inline Isometric Container */}
-        <div className="mt-10 border border-black/20 bg-[#0d0d0c] overflow-hidden shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)]">
+        <div
+          ref={stageBoxRef}
+          className="mt-10 border border-black/20 bg-[#0d0d0c] overflow-hidden shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)]"
+        >
           {/* Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-white/15 bg-[#0d0d0c]">
             <div className="flex flex-wrap items-center gap-1.5">
