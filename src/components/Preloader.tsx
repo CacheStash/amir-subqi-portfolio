@@ -1,45 +1,84 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-// Curated celestial star-chart coordinates inside a 320x320 astrolabe reticle
-const STARS = [
-  { x: 160, y: 42, r: 3.2 },
-  { x: 224, y: 74, r: 2.4 },
-  { x: 266, y: 136, r: 3.4 },
-  { x: 242, y: 214, r: 2.5 },
-  { x: 178, y: 268, r: 3.2 },
-  { x: 102, y: 250, r: 2.4 },
-  { x: 56, y: 184, r: 3.0 },
-  { x: 82, y: 104, r: 2.6 },
-  { x: 148, y: 122, r: 2.8 },
-  { x: 196, y: 164, r: 3.5 },
-  { x: 128, y: 194, r: 2.4 },
-]
+interface LoaderNode {
+  nx: number
+  ny: number
+  r: number
+  phase: number
+  speedX: number
+  speedY: number
+  ampX: number
+  ampY: number
+  glow: number
+}
 
-const LINKS: Array<[number, number]> = [
-  [0, 1],
-  [1, 2],
-  [2, 3],
-  [3, 4],
-  [4, 5],
-  [5, 6],
-  [6, 7],
-  [7, 0],
-  [0, 8],
-  [8, 9],
-  [9, 2],
-  [9, 3],
-  [8, 10],
-  [10, 5],
-  [10, 9],
-  [7, 8],
-]
+interface LoaderEdge {
+  a: number
+  b: number
+}
+
+function seededRandom(seed: number) {
+  let s = seed
+  return () => {
+    s = (s * 16807) % 2147483647
+    return (s - 1) / 2147483646
+  }
+}
+
+function buildLoaderMesh(count: number): { nodes: LoaderNode[]; edges: LoaderEdge[] } {
+  const rand = seededRandom(7001)
+  const nodes: LoaderNode[] = []
+  const cols = 8
+  const rows = Math.ceil(count / cols)
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (nodes.length >= count) break
+      nodes.push({
+        nx: -0.12 + ((c + 0.1 + rand() * 0.8) / cols) * 1.24,
+        ny: -0.1 + ((r + 0.1 + rand() * 0.8) / rows) * 1.2,
+        r: rand() > 0.72 ? 2.4 : 1.4,
+        phase: rand() * Math.PI * 2,
+        speedX: 0.6 + rand() * 0.8,
+        speedY: 0.55 + rand() * 0.75,
+        ampX: 12 + rand() * 14,
+        ampY: 10 + rand() * 12,
+        glow: 0,
+      })
+    }
+  }
+
+  const edges: LoaderEdge[] = []
+  const seen = new Set<string>()
+  for (let i = 0; i < nodes.length; i++) {
+    const dists: Array<{ j: number; d: number }> = []
+    for (let j = 0; j < nodes.length; j++) {
+      if (i === j) continue
+      const dx = (nodes[i].nx - nodes[j].nx) * 1.4
+      const dy = nodes[i].ny - nodes[j].ny
+      const d = Math.hypot(dx, dy)
+      if (d < 0.28) dists.push({ j, d })
+    }
+    dists.sort((a, b) => a.d - b.d)
+    for (const n of dists.slice(0, 3)) {
+      const a = Math.min(i, n.j)
+      const b = Math.max(i, n.j)
+      const key = `${a}-${b}`
+      if (!seen.has(key)) {
+        seen.add(key)
+        edges.push({ a, b })
+      }
+    }
+  }
+  return { nodes, edges }
+}
 
 /**
- * Celestial Constellation Star-Chart 0 -> 100% Preloader.
- * Stars & polygon constellation edges illuminate progressively from 0% to 100%,
- * matching the scroll-aware ScrollConstellation background motif.
+ * Full-Screen Living Constellation 0 -> 100% Preloader.
+ * Matches the site's organically drifting bleeding polygon mesh + random glowing sparks,
+ * dissolving seamlessly into the main page's ScrollConstellation.
  */
 export function Preloader() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const [pct, setPct] = useState(0)
   const [exiting, setExiting] = useState(false)
   const [done, setDone] = useState(false)
@@ -51,42 +90,132 @@ export function Preloader() {
       return
     }
 
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    const mesh = buildLoaderMesh(56)
+
+    let vw = window.innerWidth
+    let vh = window.innerHeight
+    const resize = () => {
+      if (!canvas || !ctx) return
+      vw = window.innerWidth
+      vh = window.innerHeight
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = vw * dpr
+      canvas.height = vh * dpr
+      canvas.style.width = `${vw}px`
+      canvas.style.height = `${vh}px`
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
+    resize()
+    window.addEventListener('resize', resize, { passive: true })
+
     let rafId = 0
-    const duration = 980
+    let exited = false
+    const duration = 1020
     const start = performance.now()
+    let lastSparkAt = 0
 
     const tick = (now: number) => {
       const elapsed = now - start
       const t = Math.min(1, elapsed / duration)
       const eased = 1 - Math.pow(1 - t, 2.3)
-      setPct(Math.round(eased * 100))
+      const nextPct = Math.round(eased * 100)
+      setPct(nextPct)
+
+      // Randomly spark nodes as loading progresses
+      if (now - lastSparkAt > 90 && t < 1) {
+        lastSparkAt = now
+        const pick = Math.floor(Math.random() * mesh.nodes.length)
+        mesh.nodes[pick].glow = 0.85 + Math.random() * 0.15
+      }
+
+      if (ctx) {
+        ctx.clearRect(0, 0, vw, vh)
+        const time = now * 0.0007
+        const coords = mesh.nodes.map((n) => {
+          n.glow = n.glow > 0.01 ? n.glow * 0.945 : 0
+          return {
+            x: n.nx * vw + Math.sin(time * n.speedX + n.phase) * n.ampX,
+            y: n.ny * vh + Math.cos(time * n.speedY + n.phase) * n.ampY,
+          }
+        })
+
+        // Polygon edges grow softly brighter as pct -> 100%
+        ctx.lineWidth = 0.9
+        const baseEdgeAlpha = 0.06 + eased * 0.12
+        for (const e of mesh.edges) {
+          const a = coords[e.a]
+          const b = coords[e.b]
+          const g = Math.max(mesh.nodes[e.a].glow, mesh.nodes[e.b].glow)
+          const alpha = baseEdgeAlpha + g * 0.28
+          ctx.strokeStyle =
+            g > 0.15
+              ? `rgba(92, 150, 255, ${alpha.toFixed(3)})`
+              : `rgba(185, 204, 255, ${alpha.toFixed(3)})`
+          ctx.beginPath()
+          ctx.moveTo(a.x, a.y)
+          ctx.lineTo(b.x, b.y)
+          ctx.stroke()
+        }
+
+        // Drifting star nodes + random glowing halos
+        for (let i = 0; i < mesh.nodes.length; i++) {
+          const n = mesh.nodes[i]
+          const c = coords[i]
+          if (n.glow > 0.04) {
+            const haloR = 11 + n.glow * 15
+            const grad = ctx.createRadialGradient(c.x, c.y, 0.5, c.x, c.y, haloR)
+            grad.addColorStop(0, `rgba(225, 238, 255, ${(n.glow * 0.72).toFixed(3)})`)
+            grad.addColorStop(0.45, `rgba(77, 136, 255, ${(n.glow * 0.3).toFixed(3)})`)
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
+            ctx.fillStyle = grad
+            ctx.beginPath()
+            ctx.arc(c.x, c.y, haloR, 0, Math.PI * 2)
+            ctx.fill()
+          }
+
+          const alpha = 0.18 + eased * 0.22 + n.glow * 0.6
+          ctx.fillStyle =
+            n.glow > 0.18
+              ? `rgba(235, 244, 255, ${Math.min(1, alpha).toFixed(3)})`
+              : `rgba(120, 168, 255, ${Math.min(0.7, alpha).toFixed(3)})`
+          ctx.beginPath()
+          ctx.arc(c.x, c.y, n.r + n.glow * 1.8, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
 
       if (t < 1) {
         rafId = requestAnimationFrame(tick)
-      } else {
-        window.setTimeout(() => setExiting(true), 150)
+      } else if (!exited) {
+        exited = true
+        window.setTimeout(() => setExiting(true), 140)
         window.setTimeout(() => setDone(true), 740)
       }
     }
 
     rafId = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(rafId)
+    return () => {
+      cancelAnimationFrame(rafId)
+      window.removeEventListener('resize', resize)
+    }
   }, [])
 
   if (done) return null
-
-  const litStars = Math.ceil((pct / 100) * STARS.length)
-  const litLinks = Math.ceil((pct / 100) * LINKS.length)
 
   return (
     <div
       aria-hidden="true"
       className={`fixed inset-0 z-[200] bg-[#0d0d0c] text-[#f2f0ea] flex flex-col justify-between p-6 sm:p-10 transition-all duration-600 ease-[cubic-bezier(0.83,0,0.17,1)] ${
-        exiting ? 'opacity-0 -translate-y-4 pointer-events-none' : 'opacity-100 translate-y-0'
+        exiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
+      {/* Full-Screen Bleeding Living Constellation Canvas */}
+      <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" />
+
       {/* Top Bar */}
-      <div className="flex items-center justify-between font-mono-tech text-xs text-[#7d7a72]">
+      <div className="relative z-10 flex items-center justify-between font-mono-tech text-xs text-[#8a877e]">
         <span className="inline-flex items-center gap-2">
           <span className="inline-block w-2 h-2 rounded-full bg-[#4d88ff]" />
           AMIR SUBQI — TYPE FOUNDRY
@@ -94,78 +223,22 @@ export function Preloader() {
         <span>YOGYAKARTA · ID</span>
       </div>
 
-      {/* Center Celestial Constellation Reticle */}
-      <div className="relative flex items-center justify-center flex-1 my-4">
-        <svg
-          viewBox="0 0 320 320"
-          className="w-[min(56vmin,300px)] h-[min(56vmin,300px)]"
-        >
-          {/* Subtle Astrolabe Reticle Rings & Axes */}
-          <g stroke="#262522" strokeWidth="1" fill="none">
-            <circle cx="160" cy="160" r="142" strokeDasharray="3 5" />
-            <circle cx="160" cy="160" r="96" strokeDasharray="2 6" opacity="0.7" />
-            <circle cx="160" cy="160" r="46" opacity="0.5" />
-            <line x1="160" y1="12" x2="160" y2="308" opacity="0.55" />
-            <line x1="12" y1="160" x2="308" y2="160" opacity="0.55" />
-          </g>
-
-          {/* Progressive Constellation Edges */}
-          {LINKS.map(([a, b], i) => {
-            const sa = STARS[a]
-            const sb = STARS[b]
-            const active = i < litLinks
-            return (
-              <line
-                key={i}
-                x1={sa.x}
-                y1={sa.y}
-                x2={sb.x}
-                y2={sb.y}
-                stroke={active ? '#4d88ff' : '#232220'}
-                strokeWidth={active ? 1.25 : 0.75}
-                opacity={active ? 0.75 : 0.3}
-                className="transition-all duration-200"
-              />
-            )
-          })}
-
-          {/* Progressive Star Nodes */}
-          {STARS.map((s, i) => {
-            const active = i < litStars
-            return (
-              <g key={i}>
-                {active && (
-                  <circle
-                    cx={s.x}
-                    cy={s.y}
-                    r={s.r + 4.5}
-                    fill="#4d88ff"
-                    opacity="0.18"
-                  />
-                )}
-                <circle
-                  cx={s.x}
-                  cy={s.y}
-                  r={active ? s.r : 1.6}
-                  fill={active ? '#f2f0ea' : '#3a3935'}
-                  stroke={active ? '#4d88ff' : 'none'}
-                  strokeWidth="1.2"
-                  className="transition-all duration-200"
-                />
-              </g>
-            )
-          })}
-        </svg>
-      </div>
-
-      {/* Bottom Counter */}
-      <div className="flex items-end justify-between gap-4">
-        <span className="font-mono-tech text-xs text-[#7d7a72] uppercase">
-          Mapping foundry coordinates
-        </span>
-        <div className="font-medium tracking-[-0.04em] leading-none tabular text-[clamp(3.75rem,11vw,9.5rem)] text-[#f2f0ea]">
-          {String(pct).padStart(2, '0')}
-          <sup className="text-[0.3em] text-[#4d88ff] font-mono-tech ml-1 align-super">%</sup>
+      {/* Bottom Counter & Hairline Progress */}
+      <div className="relative z-10 flex flex-col gap-5">
+        <div className="h-px w-full bg-[#262522] relative overflow-hidden">
+          <div
+            className="absolute inset-y-0 left-0 bg-[#4d88ff] transition-[width] duration-75"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <div className="flex items-end justify-between gap-4">
+          <span className="font-mono-tech text-xs text-[#8a877e] uppercase">
+            Initializing foundry specimens
+          </span>
+          <div className="font-medium tracking-[-0.04em] leading-none tabular text-[clamp(3.75rem,11vw,9.5rem)] text-[#f2f0ea]">
+            {String(pct).padStart(2, '0')}
+            <sup className="text-[0.3em] text-[#4d88ff] font-mono-tech ml-1 align-super">%</sup>
+          </div>
         </div>
       </div>
     </div>
