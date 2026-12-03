@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowUp,
   ArrowUpRight,
@@ -18,7 +18,7 @@ import {
   TRAJECTORY,
 } from './data/profile'
 import { Preloader } from './components/Preloader'
-import { AmbientGlassOrbs } from './components/AmbientGlassOrbs'
+import { ScrollConstellation } from './components/ScrollConstellation'
 import { DynamicCursorField } from './components/DynamicCursorField'
 import { HeroHeadline } from './components/HeroHeadline'
 import { BezierSpecimen } from './components/BezierSpecimen'
@@ -31,6 +31,7 @@ import { VectorTraceSlider } from './components/VectorTraceSlider'
 import { KerningLab } from './components/KerningLab'
 import { GridOverlay } from './components/GridOverlay'
 import { ProjectDrawer, type CaseSheetItem } from './components/ProjectDrawer'
+import { useElementScrollProgress, useInViewOnce } from './hooks/useScrollProgress'
 
 const NAV_ITEMS = [
   { label: 'Foundries', href: '#foundries' },
@@ -119,6 +120,17 @@ export default function App() {
   const [copied, setCopied] = useState(false)
   const [activeSheet, setActiveSheet] = useState<CaseSheetItem | null>(null)
 
+  const cardsRef = useRef<HTMLDivElement | null>(null)
+  const proofRef = useRef<HTMLDivElement | null>(null)
+  const timelineRef = useRef<HTMLDivElement | null>(null)
+  const footerRef = useRef<HTMLElement | null>(null)
+
+  const cardsInView = useInViewOnce(cardsRef, 0.14)
+  const cardsProgress = useElementScrollProgress(cardsRef, 0)
+  const proofProgress = useElementScrollProgress(proofRef, 0.5)
+  const timelineProgress = useElementScrollProgress(timelineRef, 0)
+  const footerInView = useInViewOnce(footerRef, 0.2)
+
   useEffect(() => {
     const root = document.documentElement
     root.classList.toggle('dark', dark)
@@ -161,7 +173,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)] transition-colors duration-200 relative">
-      <AmbientGlassOrbs dark={dark} />
+      <ScrollConstellation dark={dark} />
       <Preloader />
       <DynamicCursorField />
       <GridOverlay visible={showGrid} />
@@ -353,23 +365,28 @@ export default function App() {
               </p>
             </div>
 
-            {/* 4 Swiss Architectural Poster Cards */}
-            <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* 4 Swiss Architectural Poster Cards — Staggered Scroll Reveal + Parallax Watermarks */}
+            <div ref={cardsRef} className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-5">
               {CASE_SHEETS.map((sheet, idx) => {
                 const isDarkCard = idx === 0 || idx === 3
+                const watermarkShift = (cardsProgress - 0.5) * (idx % 2 === 0 ? -36 : 36)
                 return (
                   <button
                     key={sheet.id}
                     type="button"
                     onClick={() => setActiveSheet(sheet)}
-                    className={`group text-left border transition-colors p-7 sm:p-9 relative overflow-hidden flex flex-col justify-between min-h-[290px] sm:min-h-[320px] cursor-pointer ${
+                    style={{ transitionDelay: cardsInView ? `${idx * 95}ms` : '0ms' }}
+                    className={`group text-left border transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] p-7 sm:p-9 relative overflow-hidden flex flex-col justify-between min-h-[290px] sm:min-h-[320px] cursor-pointer ${
+                      cardsInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
+                    } ${
                       isDarkCard
-                        ? 'bg-[#0d0d0c] text-[#f2f0ea] border-[#262522] hover:border-[#4d88ff]'
-                        : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--rule)] hover:border-[var(--accent)]'
+                        ? 'bg-[#0d0d0c]/95 text-[#f2f0ea] border-[#262522] hover:border-[#4d88ff]'
+                        : 'bg-[var(--surface)]/95 text-[var(--ink)] border-[var(--rule)] hover:border-[var(--accent)]'
                     }`}
                   >
                     <span
-                      className={`font-serif-display italic text-[13rem] sm:text-[16rem] leading-none absolute -right-4 -bottom-10 select-none pointer-events-none transition-transform duration-500 group-hover:-translate-y-2 group-hover:scale-105 ${
+                      style={{ transform: `translate3d(0, ${watermarkShift.toFixed(1)}px, 0)` }}
+                      className={`font-serif-display italic text-[13rem] sm:text-[16rem] leading-none absolute -right-4 -bottom-10 select-none pointer-events-none transition-transform duration-300 group-hover:scale-105 ${
                         isDarkCard ? 'text-[#4d88ff]/12' : 'text-[var(--accent)]/8'
                       }`}
                       aria-hidden="true"
@@ -427,8 +444,14 @@ export default function App() {
               })}
             </div>
 
-            {/* Live Real-Font Foundry Proof Sheet */}
-            <div className="mt-14">
+            {/* Live Real-Font Foundry Proof Sheet — Scroll-Driven Scale Unfold */}
+            <div
+              ref={proofRef}
+              style={{
+                transform: `scale(${(0.955 + Math.min(1, proofProgress * 1.8) * 0.045).toFixed(4)}) translate3d(0, ${((1 - Math.min(1, proofProgress * 1.8)) * 22).toFixed(1)}px, 0)`,
+              }}
+              className="mt-14 transition-transform duration-200 ease-out will-change-transform"
+            >
               <div className="flex flex-wrap items-baseline justify-between gap-4 mb-4">
                 <h3 className="text-2xl font-medium tracking-tight text-[var(--ink)]">
                   Live Foundry Proof Sheet
@@ -558,25 +581,43 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="lg:col-span-7 divide-y divide-[var(--rule)] border-t lg:border-t-0 lg:border-l border-[var(--rule)] lg:pl-12">
-                {TRAJECTORY.map((chapter) => (
-                  <article key={chapter.period} className="py-8 first:pt-0">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="font-mono-tech text-base font-medium text-[var(--accent)]">
-                        {chapter.period}
-                      </span>
-                      <span className="font-mono-tech text-xs text-[var(--ink-muted)]">
-                        {chapter.context}
-                      </span>
-                    </div>
-                    <h3 className="mt-3 text-2xl font-medium tracking-tight text-[var(--ink)]">
-                      {chapter.title}
-                    </h3>
-                    <p className="mt-3 text-[var(--ink-secondary)] leading-relaxed">
-                      {chapter.summary}
-                    </p>
-                  </article>
-                ))}
+              <div
+                ref={timelineRef}
+                className="lg:col-span-7 divide-y divide-[var(--rule)] border-t lg:border-t-0 lg:border-l border-[var(--rule)] lg:pl-12 relative"
+              >
+                {/* Scroll-Drawing Vertical Cobalt Progress Line */}
+                <div
+                  aria-hidden="true"
+                  style={{ height: `${Math.min(100, Math.round(timelineProgress * 115))}%` }}
+                  className="hidden lg:block absolute top-0 left-[-1px] w-[2px] bg-[var(--accent)] transition-[height] duration-150 ease-out"
+                />
+
+                {TRAJECTORY.map((chapter, idx) => {
+                  const lit = timelineProgress >= idx * 0.24
+                  return (
+                    <article
+                      key={chapter.period}
+                      className={`py-8 first:pt-0 transition-all duration-500 ${
+                        lit ? 'opacity-100 translate-x-0' : 'opacity-45 translate-x-2'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="font-mono-tech text-base font-medium text-[var(--accent)]">
+                          {chapter.period}
+                        </span>
+                        <span className="font-mono-tech text-xs text-[var(--ink-muted)]">
+                          {chapter.context}
+                        </span>
+                      </div>
+                      <h3 className="mt-3 text-2xl font-medium tracking-tight text-[var(--ink)]">
+                        {chapter.title}
+                      </h3>
+                      <p className="mt-3 text-[var(--ink-secondary)] leading-relaxed">
+                        {chapter.summary}
+                      </p>
+                    </article>
+                  )
+                })}
               </div>
             </div>
           </div>
@@ -585,11 +626,12 @@ export default function App() {
 
       {/* MONUMENTAL BOLD "LET'S TALK" CONTACT SECTION & FOOTER */}
       <footer
+        ref={footerRef}
         id="contact"
-        className="scroll-mt-16 bg-[#0d0d0c] text-[#f2f0ea] relative overflow-hidden border-t border-[#262522]"
+        className="scroll-mt-16 bg-[#0d0d0c] text-[#f2f0ea] relative z-10 overflow-hidden border-t border-[#262522]"
       >
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-28 pb-12 relative z-10">
-          {/* Centered Eyebrow & Giant Slot-Roll "LET'S TALK" CTA */}
+          {/* Centered Eyebrow & Giant Slot-Roll "LET'S TALK" CTA with Mask-Up Reveal */}
           <div className="flex flex-col items-center text-center pb-16 sm:pb-24 border-b border-[#262522]">
             <p className="inline-flex items-center gap-2.5 font-mono-tech text-xs sm:text-sm text-[#8a877e] mb-6">
               <span className="inline-block w-2 h-2 rounded-full bg-[#4d88ff]" />
@@ -597,21 +639,25 @@ export default function App() {
             </p>
 
             {/* Giant Vertical Slot-Roll CTA */}
-            <a
-              href={`mailto:${PROFILE.email}`}
-              aria-label={`Let's talk — email ${PROFILE.email}`}
-              className="group relative inline-block overflow-hidden h-[1.02em] text-[clamp(3.6rem,13.5vw,13.5rem)] font-semibold tracking-[-0.04em] leading-[1.02] uppercase select-none"
-            >
-              <span className="block transition-transform duration-500 ease-[cubic-bezier(0.83,0,0.17,1)] group-hover:-translate-y-1/2">
-                <span className="block h-[1.02em]">
-                  <span className="text-[#f2f0ea]">LET&apos;S </span>
-                  <span className="text-[#4d88ff]">TALK</span>
+            <div className="overflow-hidden">
+              <a
+                href={`mailto:${PROFILE.email}`}
+                aria-label={`Let's talk — email ${PROFILE.email}`}
+                className={`group relative inline-block overflow-hidden h-[1.02em] text-[clamp(3.6rem,13.5vw,13.5rem)] font-semibold tracking-[-0.04em] leading-[1.02] uppercase select-none transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  footerInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'
+                }`}
+              >
+                <span className="block transition-transform duration-500 ease-[cubic-bezier(0.83,0,0.17,1)] group-hover:-translate-y-1/2">
+                  <span className="block h-[1.02em]">
+                    <span className="text-[#f2f0ea]">LET&apos;S </span>
+                    <span className="text-[#4d88ff]">TALK</span>
+                  </span>
+                  <span className="block h-[1.02em] text-[#4d88ff]" aria-hidden="true">
+                    LET&apos;S TALK
+                  </span>
                 </span>
-                <span className="block h-[1.02em] text-[#4d88ff]" aria-hidden="true">
-                  LET&apos;S TALK
-                </span>
-              </span>
-            </a>
+              </a>
+            </div>
 
             {/* Email with animated underline wipe + quick Copy */}
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">

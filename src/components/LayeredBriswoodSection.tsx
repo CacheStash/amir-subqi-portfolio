@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { ArrowUpRight, Layers, Maximize2, Pause, Play, RotateCcw, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowUpRight, Layers } from 'lucide-react'
 import { FOUNDRY_FONT_SPECS, preloadFoundryMetrics } from '../utils/displayMetricsLoader'
+import { useElementScrollProgress } from '../hooks/useScrollProgress'
 
 interface PalettePreset {
   id: string
@@ -101,12 +101,23 @@ const LAYER_META = [
 ] as const
 
 type LayerKey = (typeof LAYER_META)[number]['key']
+type ViewMode = 'scroll' | 'exploded' | 'flat'
 
+/**
+ * Inline Scroll-Driven Isometric 3D "Burger" Explode for Briswood (Bombastype Foundry).
+ * No pop-out modal: as the visitor scrolls into the section, the 5 registered plates
+ * smoothly tilt into 3D isometric perspective and lift vertically along Z-depth with
+ * side callout annotations and smooth color-shift spotlight on hover.
+ */
 export function LayeredBriswoodSection() {
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const scrollProgress = useElementScrollProgress(sectionRef, 0)
+
   const [text, setText] = useState('BRISWOOD')
-  const [exploded, setExploded] = useState(false)
-  const [autoCycle, setAutoCycle] = useState(true)
+  const [viewMode, setViewMode] = useState<ViewMode>('scroll')
+  const [hoverStage, setHoverStage] = useState(false)
   const [palette, setPalette] = useState<PalettePreset>(PALETTES[0])
+  const [soloLayer, setSoloLayer] = useState<LayerKey | null>(null)
   const [visible, setVisible] = useState<Record<LayerKey, boolean>>({
     ext2: true,
     ext1: true,
@@ -115,12 +126,6 @@ export function LayeredBriswoodSection() {
     engraved: true,
   })
   const [ready, setReady] = useState(false)
-
-  // Full-screen Anatomy Pop-Out Modal state
-  const [modalOpen, setModalOpen] = useState(false)
-  const [modalExploded, setModalExploded] = useState(false)
-  const [revealedCount, setRevealedCount] = useState(0)
-  const [soloLayer, setSoloLayer] = useState<LayerKey | null>(null)
 
   useEffect(() => {
     let mounted = true
@@ -138,57 +143,34 @@ export function LayeredBriswoodSection() {
     }
   }, [])
 
-  useEffect(() => {
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!autoCycle || modalOpen || prefersReduced) return
-    const id = window.setInterval(() => {
-      setExploded((e) => !e)
-    }, 2800)
-    return () => window.clearInterval(id)
-  }, [autoCycle, modalOpen])
+  // Compute explosion factor 0..1: peaks cleanly in the middle of the section on scroll, or forced via hover/mode
+  const scrollCurve = Math.max(0, Math.min(1, (scrollProgress - 0.14) / 0.42))
+  const explodeFactor =
+    viewMode === 'flat'
+      ? 0
+      : viewMode === 'exploded' || hoverStage || soloLayer !== null
+        ? 1
+        : scrollCurve
 
-  const runModalSequence = () => {
-    setSoloLayer(null)
-    setModalExploded(false)
-    setRevealedCount(0)
-    window.setTimeout(() => setModalExploded(true), 140)
-    LAYER_META.forEach((_, idx) => {
-      window.setTimeout(() => setRevealedCount(idx + 1), 340 + idx * 160)
-    })
-  }
-
-  const openModal = () => {
-    setAutoCycle(false)
-    setModalOpen(true)
-    runModalSequence()
-  }
-
-  useEffect(() => {
-    if (!modalOpen) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setModalOpen(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [modalOpen])
+  const rotX = explodeFactor * 44
+  const rotZ = explodeFactor * -14
+  const activeLayerMeta = soloLayer ? LAYER_META.find((l) => l.key === soloLayer) : null
 
   const toggleLayer = (key: LayerKey) => {
     setVisible((prev) => ({ ...prev, [key]: !prev[key] }))
   }
 
-  const activeLayerMeta = soloLayer ? LAYER_META.find((l) => l.key === soloLayer) : null
-
   return (
     <section
+      ref={sectionRef}
       id="layered"
-      data-orb-tone="orange"
-      className="border-b border-black/15 bg-[#e84414] text-white scroll-mt-16"
+      className="border-b border-black/15 bg-[#e84414] text-white scroll-mt-16 relative overflow-hidden"
     >
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-20 sm:py-28">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10 border-b border-white/25">
           <div>
             <span className="font-mono-tech text-xs text-white/80 block mb-3">
-              CHROMATIC LAYERED SYSTEM · CLICK STAGE FOR FULL-SCREEN ANATOMY
+              SCROLL-DRIVEN ISOMETRIC 3D STACK · 5 REGISTERED PLATES
             </span>
             <h2 className="text-4xl sm:text-5xl lg:text-6xl font-medium tracking-[-0.035em] leading-[1.02] text-white">
               Briswood{' '}
@@ -198,9 +180,9 @@ export function LayeredBriswoodSection() {
               System
             </h2>
             <p className="mt-3 text-sm sm:text-base text-white/90 max-w-xl">
-              Five precision-registered plates of <strong>Briswood</strong> (Bombastype Foundry).
-              Hover to preview stacking, or click the canvas to open the full-screen annotated
-              layer breakdown.
+              Scroll through this section to watch five precision-registered cuts of{' '}
+              <strong>Briswood</strong> separate in 3D isometric perspective — hover any plate on
+              the right to spotlight and inspect it live.
             </p>
           </div>
 
@@ -215,39 +197,32 @@ export function LayeredBriswoodSection() {
           </a>
         </div>
 
-        <div className="mt-10 border border-black/20 bg-[#140d0a] overflow-hidden shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)]">
+        {/* Main Inline Isometric Container */}
+        <div className="mt-10 border border-black/20 bg-[#0d0d0c] overflow-hidden shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)]">
           {/* Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-white/15 bg-[#0d0d0c]">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={openModal}
-                className="inline-flex items-center gap-2 px-3.5 h-10 text-xs font-mono-tech border border-[#ff5722] bg-[#ff5722] text-white font-medium hover:bg-[#ff6d3d] transition-colors cursor-pointer"
-              >
-                <Maximize2 className="w-3.5 h-3.5" />
-                <span>Inspect Full-Screen</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAutoCycle(false)
-                  setExploded((e) => !e)
-                }}
-                className="inline-flex items-center gap-2 px-3.5 h-10 text-xs font-mono-tech border border-white/25 bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer"
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>{exploded ? 'Lock Stack' : 'Explode 5 Layers'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setAutoCycle((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3 h-10 text-xs font-mono-tech border border-white/20 text-white/80 hover:border-white hover:text-white transition-colors cursor-pointer"
-              >
-                {autoCycle ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                <span>{autoCycle ? 'Auto: On' : 'Auto: Off'}</span>
-              </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  ['scroll', 'Scroll-Driven'],
+                  ['exploded', 'Explode 3D'],
+                  ['flat', 'Lock Flat'],
+                ] as Array<[ViewMode, string]>
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setViewMode(mode)}
+                  className={`inline-flex items-center gap-1.5 px-3 h-9 text-xs font-mono-tech border transition-colors cursor-pointer ${
+                    viewMode === mode
+                      ? 'border-[#ff5722] bg-[#ff5722] text-white font-medium'
+                      : 'border-white/20 text-white/80 hover:border-white hover:text-white'
+                  }`}
+                >
+                  {mode === 'exploded' && <Layers className="w-3.5 h-3.5" />}
+                  <span>{label}</span>
+                </button>
+              ))}
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -268,174 +243,17 @@ export function LayeredBriswoodSection() {
             </div>
           </div>
 
-          {/* Hover-Explode Stage — Click to pop out Full-Screen Anatomy Modal */}
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={openModal}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                openModal()
-              }
-            }}
-            onMouseEnter={() => {
-              setAutoCycle(false)
-              setExploded(true)
-            }}
-            onMouseLeave={() => setExploded(false)}
-            style={{ backgroundColor: palette.stageBg }}
-            className="group relative min-h-[300px] sm:min-h-[380px] flex items-center justify-center px-6 py-16 overflow-hidden select-none cursor-pointer transition-colors duration-300"
-            aria-label="Click to open full-screen Briswood 5-layer annotated breakdown"
-          >
+          {/* 12-Col Inline Split: Left = Isometric 3D Exploded Stage, Right = Interactive Plate Annotations */}
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            {/* Left: 3D Isometric Burger-Explode Stage */}
             <div
-              className="absolute inset-0 opacity-25 pointer-events-none"
+              onMouseEnter={() => setHoverStage(true)}
+              onMouseLeave={() => setHoverStage(false)}
               style={{
-                backgroundImage: 'radial-gradient(#57554f 1px, transparent 1px)',
-                backgroundSize: '24px 24px',
+                backgroundColor: palette.stageBg,
+                perspective: '1100px',
               }}
-            />
-
-            <div className="relative flex items-center justify-center w-full">
-              <span
-                aria-hidden="true"
-                style={{
-                  fontFamily: `'${FOUNDRY_FONT_SPECS.briswoodReg.family}', serif`,
-                  fontSize: 'clamp(3.2rem, 10.5vw, 8.8rem)',
-                }}
-                className="invisible leading-none whitespace-nowrap tracking-[0.02em]"
-              >
-                {text || 'BRISWOOD'}
-              </span>
-
-              {LAYER_META.map((layer) => {
-                const isOn = visible[layer.key]
-                const dx = exploded ? layer.depth * 24 : 0
-                const dy = exploded ? -layer.depth * 18 : 0
-                const scale = exploded ? 0.96 : 1
-                const color = palette[layer.key]
-
-                return (
-                  <span
-                    key={layer.key}
-                    aria-hidden={layer.key !== 'base'}
-                    style={{
-                      fontFamily: `'${layer.family}', serif`,
-                      fontSize: 'clamp(3.2rem, 10.5vw, 8.8rem)',
-                      color,
-                      opacity: ready ? (isOn ? 1 : 0) : 0.25,
-                      transform: `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`,
-                    }}
-                    className="absolute leading-none whitespace-nowrap tracking-[0.02em] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform pointer-events-none"
-                  >
-                    {text || 'BRISWOOD'}
-                  </span>
-                )
-              })}
-            </div>
-
-            <span className="absolute bottom-4 left-5 font-mono-tech text-[11px] text-[#57554f]">
-              Hover to explode · Click to open full-screen layer annotations
-            </span>
-            <span className="absolute top-4 right-5 font-mono-tech text-[11px] px-2.5 py-1 bg-[#0d0d0c] text-white opacity-90 group-hover:bg-[#e84414] transition-colors">
-              CLICK TO INSPECT ↗
-            </span>
-          </div>
-
-          {/* Layer Toggle & Custom Word Footer */}
-          <div className="px-4 sm:px-6 py-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-4 bg-[#0d0d0c]">
-            <div className="flex flex-wrap items-center gap-2">
-              {LAYER_META.map((layer) => {
-                const on = visible[layer.key]
-                return (
-                  <button
-                    key={layer.key}
-                    type="button"
-                    onClick={() => toggleLayer(layer.key)}
-                    aria-pressed={on}
-                    className={`inline-flex items-center gap-2 px-3 h-9 text-xs font-mono-tech border transition-colors cursor-pointer ${
-                      on
-                        ? 'border-white/30 text-white bg-white/10'
-                        : 'border-white/10 text-white/40 line-through'
-                    }`}
-                  >
-                    <span
-                      className="w-2.5 h-2.5 border border-black/30 shrink-0"
-                      style={{ backgroundColor: palette[layer.key] }}
-                    />
-                    <span>{layer.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-
-            <label className="flex items-center gap-2 text-xs font-mono-tech text-white/70">
-              <span>WORD</span>
-              <input
-                type="text"
-                value={text}
-                maxLength={14}
-                onChange={(e) => setText(e.target.value.toUpperCase())}
-                className="w-36 h-9 px-3 border border-white/25 bg-[#191816] text-white font-mono-tech text-xs focus:border-[#ff5722] focus:outline-none"
-              />
-            </label>
-          </div>
-        </div>
-      </div>
-
-      {/* FULL-SCREEN POP-OUT LAYER ANATOMY MODAL (Portaled to document.body above sticky header) */}
-      {modalOpen &&
-        createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Briswood 5-Layer Chromatic Anatomy"
-            className="fixed inset-0 z-[120] bg-[#120b08] text-[#f5efe2] flex flex-col overflow-y-auto"
-          >
-            {/* Modal Top Bar */}
-            <div className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-4 px-5 sm:px-10 py-4 border-b border-white/15 bg-[#0d0806]">
-              <div className="flex items-center gap-3">
-                <span className="inline-block w-2.5 h-2.5 bg-[#ff5722]" />
-                <span className="font-mono-tech text-xs sm:text-sm text-white">
-                  BRISWOOD · 5-PLATE CHROMATIC ANATOMY ({palette.name.toUpperCase()})
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={runModalSequence}
-                  className="inline-flex items-center gap-1.5 h-10 px-3.5 border border-white/20 text-xs font-mono-tech text-white/85 hover:border-[#ff5722] hover:text-[#ff5722] transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Replay</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setModalExploded((v) => !v)}
-                  className="inline-flex items-center gap-1.5 h-10 px-3.5 border border-[#ff5722] bg-[#ff5722] text-white text-xs font-mono-tech font-medium cursor-pointer"
-                >
-                  <Layers className="w-3.5 h-3.5" />
-                  <span>{modalExploded ? 'Lock Stack' : 'Explode Plates'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  aria-label="Close full-screen layer inspector"
-                  className="inline-flex items-center gap-1.5 h-10 px-4 border border-white/40 bg-white text-[#0d0d0c] hover:bg-[#ff5722] hover:border-[#ff5722] hover:text-white text-xs font-mono-tech font-semibold transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                  <span>Close</span>
-                </button>
-              </div>
-            </div>
-
-          {/* Modal Main Stage */}
-          <div className="flex-1 max-w-[1440px] w-full mx-auto px-5 sm:px-10 py-8 lg:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Exploded Plate Visualizer with Smooth Active-Color Morph + Registration Frame */}
-            <div
-              style={{ backgroundColor: palette.stageBg }}
-              className="lg:col-span-7 border border-white/20 min-h-[340px] sm:min-h-[470px] relative flex items-center justify-center overflow-hidden p-6 select-none"
+              className="lg:col-span-7 relative min-h-[340px] sm:min-h-[450px] flex items-center justify-center px-6 py-16 overflow-hidden select-none transition-colors duration-300"
             >
               <div
                 className="absolute inset-0 opacity-25 pointer-events-none"
@@ -445,70 +263,83 @@ export function LayeredBriswoodSection() {
                 }}
               />
 
-              {/* Dynamic Swiss Corner Registration Frame when a layer is hovered */}
+              {/* Dynamic Corner Registration Frame on Plate Spotlight */}
               <div
                 aria-hidden="true"
-                className={`absolute inset-6 pointer-events-none transition-all duration-400 ease-out ${
+                className={`absolute inset-5 pointer-events-none transition-all duration-300 ${
                   activeLayerMeta ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
                 }`}
               >
                 <span
-                  className="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2 transition-colors duration-300"
+                  className="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2"
                   style={{ borderColor: activeLayerMeta?.highlightColor ?? '#e84414' }}
                 />
                 <span
-                  className="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 transition-colors duration-300"
+                  className="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2"
                   style={{ borderColor: activeLayerMeta?.highlightColor ?? '#e84414' }}
                 />
                 <span
-                  className="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 transition-colors duration-300"
+                  className="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2"
                   style={{ borderColor: activeLayerMeta?.highlightColor ?? '#e84414' }}
                 />
                 <span
-                  className="absolute bottom-0 right-0 w-5 h-5 border-b-2 border-r-2 transition-colors duration-300"
+                  className="absolute bottom-0 right-0 w-5 h-5 border-b-2 border-r-2"
                   style={{ borderColor: activeLayerMeta?.highlightColor ?? '#e84414' }}
                 />
               </div>
 
-              <div className="relative flex items-center justify-center w-full">
+              {/* 3D Isometric Plane */}
+              <div
+                className="relative flex items-center justify-center w-full transition-transform duration-300 ease-out"
+                style={{
+                  transformStyle: 'preserve-3d',
+                  transform: `rotateX(${rotX.toFixed(1)}deg) rotateZ(${rotZ.toFixed(1)}deg)`,
+                }}
+              >
                 <span
                   aria-hidden="true"
                   style={{
                     fontFamily: `'${FOUNDRY_FONT_SPECS.briswoodReg.family}', serif`,
-                    fontSize: 'clamp(2.8rem, 7.5vw, 6.8rem)',
+                    fontSize: 'clamp(2.9rem, 7.6vw, 6.8rem)',
                   }}
-                  className="invisible leading-none whitespace-nowrap"
+                  className="invisible leading-none whitespace-nowrap tracking-[0.02em]"
                 >
                   {text || 'BRISWOOD'}
                 </span>
 
                 {LAYER_META.map((layer, idx) => {
+                  const isOn = visible[layer.key]
                   const isSoloed = soloLayer !== null
                   const isActive = soloLayer === layer.key
-                  const stepY = modalExploded ? (2 - idx) * 44 : 0
-                  const stepX = modalExploded ? (idx - 2) * 26 : 0
-                  const activeLiftY = isActive ? stepY - 10 : stepY
-                  const activeScale = isActive ? 1.07 : isSoloed ? 0.91 : 0.94
+
+                  // Vertical Z-lift ("exploded burger" stacking) driven by scroll/hover
+                  const liftY = -layer.depth * explodeFactor * 26 + (isActive ? -12 : 0)
+                  const shiftX = isActive ? 16 : 0
+                  const liftZ = layer.depth * explodeFactor * 36 + (isActive ? 22 : 0)
                   const displayColor = isActive ? layer.highlightColor : palette[layer.key]
+                  const opacity = !ready ? 0.25 : !isOn ? 0 : isSoloed ? (isActive ? 1 : 0.15) : 1
 
                   return (
                     <span
                       key={layer.key}
+                      aria-hidden={layer.key !== 'base'}
                       style={{
                         fontFamily: `'${layer.family}', serif`,
-                        fontSize: 'clamp(2.8rem, 7.5vw, 6.8rem)',
+                        fontSize: 'clamp(2.9rem, 7.6vw, 6.8rem)',
                         color: displayColor,
-                        opacity: isSoloed ? (isActive ? 1 : 0.14) : 1,
+                        opacity,
                         zIndex: isActive ? 30 : idx + 1,
-                        filter: isSoloed && !isActive
-                          ? 'blur(1.4px)'
-                          : isActive
-                            ? 'drop-shadow(0 16px 26px rgba(0, 0, 0, 0.22))'
-                            : 'none',
-                        transform: `translate3d(${stepX}px, ${activeLiftY}px, 0) scale(${activeScale})`,
-                        transitionDelay: !isSoloed && modalExploded ? `${idx * 60}ms` : '0ms',
+                        filter:
+                          isSoloed && !isActive
+                            ? 'blur(1.3px)'
+                            : isActive
+                              ? 'drop-shadow(0 18px 24px rgba(0,0,0,0.22))'
+                              : explodeFactor > 0.25
+                                ? 'drop-shadow(0 8px 10px rgba(0,0,0,0.08))'
+                                : 'none',
+                        transform: `translate3d(${shiftX}px, ${liftY.toFixed(1)}px, ${liftZ.toFixed(1)}px) scale(${isActive ? 1.06 : 1})`,
                       }}
-                      className="absolute leading-none whitespace-nowrap transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform pointer-events-none"
+                      className="absolute leading-none whitespace-nowrap tracking-[0.02em] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform pointer-events-none"
                     >
                       {text || 'BRISWOOD'}
                     </span>
@@ -516,7 +347,7 @@ export function LayeredBriswoodSection() {
                 })}
               </div>
 
-              {/* Dynamic Top-Left Active Plate Pill */}
+              {/* Active Plate Status Pill */}
               <div
                 className={`absolute top-4 left-4 font-mono-tech text-[11px] px-2.5 py-1 text-white transition-all duration-300 ${
                   activeLayerMeta ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'
@@ -528,76 +359,109 @@ export function LayeredBriswoodSection() {
                   : ''}
               </div>
 
-              <span className="absolute bottom-3 left-4 font-mono-tech text-[11px] text-[#57554f]">
-                {activeLayerMeta
-                  ? `${activeLayerMeta.role} · Highlighted in ${activeLayerMeta.highlightColor}`
-                  : 'Hover or click any layer card on the right to spotlight & color-shift plate'}
+              <span className="absolute bottom-3.5 left-5 font-mono-tech text-[11px] text-[#57554f]">
+                {explodeFactor > 0.35
+                  ? `ISOMETRIC EXPLODE · ${Math.round(explodeFactor * 100)}% SEPARATION`
+                  : 'Scroll down or hover to explode 5 plates in 3D'}
               </span>
             </div>
 
-            {/* Sequential Animated Layer Annotations (Front 05 -> Back 01) */}
-            <div className="lg:col-span-5 space-y-3">
-              <div className="font-mono-tech text-xs text-[#ff7849] mb-2">
-                STACKING ORDER · FRONT (05) → BACK (01)
+            {/* Right: Inline Sequential Plate Annotations (Front 05 -> Back 01) */}
+            <div className="lg:col-span-5 bg-[#120d0b] p-5 sm:p-6 border-t lg:border-t-0 lg:border-l border-white/15 flex flex-col justify-between gap-4">
+              <div>
+                <div className="flex items-center justify-between font-mono-tech text-[11px] text-[#ff8a65] mb-3">
+                  <span>STACKING ANATOMY · FRONT (05) → BACK (01)</span>
+                  <span className="text-white/45">HOVER TO SPOTLIGHT</span>
+                </div>
+
+                <div className="space-y-2.5">
+                  {[...LAYER_META].reverse().map((layer, revIdx) => {
+                    const isSolo = soloLayer === layer.key
+                    const isOn = visible[layer.key]
+                    const hex = isSolo ? layer.highlightColor : palette[layer.key]
+                    const revealThreshold = revIdx * 0.14
+                    const cardLit = explodeFactor >= revealThreshold || viewMode !== 'scroll'
+
+                    return (
+                      <div
+                        key={layer.key}
+                        onMouseEnter={() => setSoloLayer(layer.key)}
+                        onMouseLeave={() => setSoloLayer(null)}
+                        className={`p-3.5 border transition-all duration-400 flex items-center justify-between gap-3 ${
+                          cardLit ? 'opacity-100 translate-x-0' : 'opacity-45 translate-x-2'
+                        } ${
+                          isSolo
+                            ? 'border-[#ff5722] bg-[#26140e] translate-x-1'
+                            : 'border-white/12 bg-[#19120f] hover:border-white/35'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => toggleLayer(layer.key)}
+                          aria-pressed={isOn}
+                          className="flex items-center gap-3 text-left cursor-pointer flex-1 min-w-0"
+                        >
+                          <span
+                            className={`w-7 h-7 border border-white/25 shrink-0 flex items-center justify-center font-mono-tech text-[10px] font-bold transition-colors duration-300 ${
+                              !isOn ? 'opacity-30' : ''
+                            }`}
+                            style={{
+                              backgroundColor: hex,
+                              color:
+                                hex === '#FDF6E4' || hex === '#FFFFFF' || hex === '#FFFBF2'
+                                  ? '#111110'
+                                  : '#ffffff',
+                            }}
+                          >
+                            {layer.plate}
+                          </span>
+                          <div className="min-w-0">
+                            <div
+                              className={`text-sm font-medium truncate ${
+                                isOn ? 'text-white' : 'text-white/40 line-through'
+                              }`}
+                            >
+                              {layer.styleName}
+                            </div>
+                            <div className="text-xs text-[#bfa99f] truncate">{layer.role}</div>
+                          </div>
+                        </button>
+
+                        <div className="text-right font-mono-tech text-[11px] shrink-0">
+                          <div
+                            className="transition-colors duration-300"
+                            style={{ color: isSolo ? layer.highlightColor : '#ff8a65' }}
+                          >
+                            {hex}
+                          </div>
+                          <div className="text-white/40 text-[10px]">{isOn ? 'ON' : 'OFF'}</div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
 
-              {[...LAYER_META].reverse().map((layer, revIdx) => {
-                const originalIdx = LAYER_META.length - 1 - revIdx
-                const isRevealed = revealedCount > originalIdx
-                const isSolo = soloLayer === layer.key
-                const hex = isSolo ? layer.highlightColor : palette[layer.key]
-
-                return (
-                  <button
-                    key={layer.key}
-                    type="button"
-                    onMouseEnter={() => setSoloLayer(layer.key)}
-                    onMouseLeave={() => setSoloLayer(null)}
-                    onClick={() => setSoloLayer((cur) => (cur === layer.key ? null : layer.key))}
-                    className={`w-full text-left p-4 border transition-all duration-400 flex items-center justify-between gap-4 cursor-pointer ${
-                      isRevealed ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-6'
-                    } ${
-                      isSolo
-                        ? 'border-[#ff5722] bg-[#26140e] translate-x-1.5'
-                        : 'border-white/15 bg-[#1a100c] hover:border-white/40'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <span
-                        className="w-8 h-8 border border-white/25 shrink-0 flex items-center justify-center font-mono-tech text-[10px] font-bold transition-colors duration-300"
-                        style={{
-                          backgroundColor: hex,
-                          color:
-                            hex === '#FDF6E4' || hex === '#FFFFFF' || hex === '#FFFBF2'
-                              ? '#111110'
-                              : '#ffffff',
-                        }}
-                      >
-                        {layer.plate}
-                      </span>
-                      <div>
-                        <div className="text-sm font-medium text-white">{layer.styleName}</div>
-                        <div className="text-xs text-[#c7b3aa] mt-0.5">{layer.role}</div>
-                      </div>
-                    </div>
-
-                    <div className="text-right font-mono-tech text-[11px] shrink-0">
-                      <div
-                        className="transition-colors duration-300"
-                        style={{ color: isSolo ? layer.highlightColor : '#ff8a65' }}
-                      >
-                        {hex}
-                      </div>
-                      <div className="text-white/45 text-[10px]">Z-INDEX {layer.plate}</div>
-                    </div>
-                  </button>
-                )
-              })}
+              {/* Custom Word Input */}
+              <div className="pt-4 border-t border-white/15 flex items-center justify-between gap-3">
+                <span className="font-mono-tech text-[11px] text-white/55">
+                  Click plate to toggle visibility
+                </span>
+                <label className="flex items-center gap-2 text-xs font-mono-tech text-white/75">
+                  <span>WORD</span>
+                  <input
+                    type="text"
+                    value={text}
+                    maxLength={14}
+                    onChange={(e) => setText(e.target.value.toUpperCase())}
+                    className="w-32 h-9 px-3 border border-white/25 bg-[#1c1512] text-white font-mono-tech text-xs focus:border-[#ff5722] focus:outline-none"
+                  />
+                </label>
+              </div>
             </div>
           </div>
-        </div>,
-          document.body,
-        )}
+        </div>
+      </div>
     </section>
   )
 }

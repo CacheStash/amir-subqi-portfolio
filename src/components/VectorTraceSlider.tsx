@@ -1,16 +1,26 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MoveHorizontal } from 'lucide-react'
 import { KOVANOV_DATA } from '../data/kovanovOutlines'
+import { useElementScrollProgress } from '../hooks/useScrollProgress'
 
 /**
- * Interactive Vector Proof Comparator using real Kovanov Black contours ("SUBQI"):
- * Left = Colored editorial display block, Right = Clean Hero-style OpenType outline
- * with prominent Nodes at Extremes & Bezier handles on archival paper.
+ * Interactive Vector Proof Comparator using real Kovanov Black contours ("KOVANOV"):
+ * Auto-sweeps divider smoothly on scroll until the user manually drags it.
  */
 export function VectorTraceSlider() {
+  const wrapperRef = useRef<HTMLDivElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const [split, setSplit] = useState(50)
+  const scrollProgress = useElementScrollProgress(wrapperRef, 0.35)
+  const [split, setSplit] = useState(45)
+  const [manual, setManual] = useState(false)
   const [dragging, setDragging] = useState(false)
+
+  useEffect(() => {
+    if (manual) return
+    // Smooth scroll-driven sweep from 22% to 72% across the word
+    const next = 22 + scrollProgress * 50
+    setSplit(Math.max(18, Math.min(78, next)))
+  }, [scrollProgress, manual])
 
   const word = KOVANOV_DATA.traceWord
   const m = KOVANOV_DATA.metrics
@@ -33,6 +43,7 @@ export function VectorTraceSlider() {
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId)
+    setManual(true)
     setDragging(true)
     updateFromClientX(e.clientX)
   }
@@ -45,7 +56,7 @@ export function VectorTraceSlider() {
   const onPointerUp = () => setDragging(false)
 
   return (
-    <div className="border border-[var(--rule)] bg-[var(--surface)] overflow-hidden">
+    <div ref={wrapperRef} className="border border-[var(--rule)] bg-[var(--surface)] overflow-hidden">
       {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--rule)] bg-[var(--surface-subtle)]/50">
         <div className="flex items-center gap-2.5">

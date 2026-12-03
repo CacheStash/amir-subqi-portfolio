@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FOUNDRY_FONT_SPECS, fetchDisplayBuffer } from '../utils/displayMetricsLoader'
+import { useInViewOnce } from '../hooks/useScrollProgress'
 
 const PAIRS = [
   { text: 'AV', label: 'A + V', units: -194 },
@@ -10,10 +11,14 @@ const PAIRS = [
 
 /**
  * Optical Kerning Pass using Kovanov Bold (OpenType-PS) native GPOS kern table.
- * Compares raw unkerned metrics ("kern" 0) against Kovanov's native optical kerning ("kern" 1).
+ * Auto-snaps from Kern Off (0 u) -> Native GPOS Kern when scrolled into view so
+ * visitors immediately see the optical spacing difference.
  */
 export function KerningLab() {
-  const [opticalKern, setOpticalKern] = useState(true)
+  const boxRef = useRef<HTMLDivElement | null>(null)
+  const inView = useInViewOnce(boxRef, 0.35)
+  const [opticalKern, setOpticalKern] = useState(false)
+  const [userToggled, setUserToggled] = useState(false)
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
@@ -26,8 +31,14 @@ export function KerningLab() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!inView || userToggled) return
+    const id = window.setTimeout(() => setOpticalKern(true), 460)
+    return () => window.clearTimeout(id)
+  }, [inView, userToggled])
+
   return (
-    <div className="border border-[var(--rule)] bg-[var(--surface)] p-5 sm:p-6">
+    <div ref={boxRef} className="border border-[var(--rule)] bg-[var(--surface)] p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--rule)]">
         <div>
           <h3 className="text-base font-medium text-[var(--ink)]">
@@ -41,7 +52,10 @@ export function KerningLab() {
         <div className="inline-flex border border-[var(--rule)] bg-[var(--canvas)] p-0.5">
           <button
             type="button"
-            onClick={() => setOpticalKern(false)}
+            onClick={() => {
+              setUserToggled(true)
+              setOpticalKern(false)
+            }}
             className={`px-3.5 h-10 text-xs font-mono-tech transition-colors cursor-pointer ${
               !opticalKern
                 ? 'bg-[var(--ink)] text-[var(--canvas)]'
@@ -52,7 +66,10 @@ export function KerningLab() {
           </button>
           <button
             type="button"
-            onClick={() => setOpticalKern(true)}
+            onClick={() => {
+              setUserToggled(true)
+              setOpticalKern(true)
+            }}
             className={`px-3.5 h-10 text-xs font-mono-tech transition-colors cursor-pointer ${
               opticalKern
                 ? 'bg-[var(--accent)] text-[var(--on-accent)]'

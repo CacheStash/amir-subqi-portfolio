@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Pause, Play } from 'lucide-react'
 import { FOUNDRY_FONT_SPECS, fetchDisplayBuffer } from '../utils/displayMetricsLoader'
+import { useElementScrollProgress } from '../hooks/useScrollProgress'
 
 function getResponsiveRoyalText() {
   if (typeof window === 'undefined') return 'Royal Grande Type'
@@ -9,16 +10,22 @@ function getResponsiveRoyalText() {
   return 'Royal Grande Type'
 }
 
+type DriveMode = 'scroll' | 'wave' | 'manual'
+
 /**
  * Full-Bleed International Cobalt Blue (#0044ff) Section showcasing
  * Royal Grande Variable Font across its 2 real axes: wght (100..950) & slnt (0..8).
+ * Defaults to Scroll-Driven mode so scrolling directly morphs Weight & Slant live.
  */
 export function VariableRoyalGrandeSection() {
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const scrollProgress = useElementScrollProgress(sectionRef, 0.35)
+
   const [text, setText] = useState<string>(getResponsiveRoyalText)
   const [userEdited, setUserEdited] = useState(false)
-  const [wght, setWght] = useState(620)
-  const [slnt, setSlnt] = useState(4)
-  const [animating, setAnimating] = useState(true)
+  const [mode, setMode] = useState<DriveMode>('scroll')
+  const [wght, setWght] = useState(420)
+  const [slnt, setSlnt] = useState(2.5)
   const [ready, setReady] = useState(false)
   const padRef = useRef<HTMLDivElement | null>(null)
   const draggingRef = useRef(false)
@@ -40,26 +47,32 @@ export function VariableRoyalGrandeSection() {
     return () => window.removeEventListener('resize', onResize)
   }, [userEdited])
 
-  // Smooth organic Lissajous animation across both wght (100..950) & slnt (0..8)
+  // Scroll-Driven Mode: smoothly interpolates both wght & slnt as user scrolls through section
+  useEffect(() => {
+    if (mode !== 'scroll') return
+    const nextWght = Math.round(120 + scrollProgress * 820)
+    const nextSlnt = Number((Math.sin(scrollProgress * Math.PI) * 7.8).toFixed(1))
+    setWght(nextWght)
+    setSlnt(nextSlnt)
+  }, [mode, scrollProgress])
+
+  // Optional continuous Lissajous wave mode
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!animating || prefersReduced) return
+    if (mode !== 'wave' || prefersReduced) return
 
     let rafId = 0
     const start = performance.now()
-
     const tick = (now: number) => {
       const t = (now - start) * 0.0011
-      const nextWght = Math.round(525 + Math.sin(t) * 410)
-      const nextSlnt = Number((4 + Math.cos(t * 0.78) * 3.9).toFixed(1))
-      setWght(nextWght)
-      setSlnt(nextSlnt)
+      setWght(Math.round(525 + Math.sin(t) * 410))
+      setSlnt(Number((4 + Math.cos(t * 0.78) * 3.9).toFixed(1)))
       rafId = requestAnimationFrame(tick)
     }
 
     rafId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(rafId)
-  }, [animating])
+  }, [mode])
 
   const updateFromPad = (clientX: number, clientY: number) => {
     if (!padRef.current) return
@@ -75,15 +88,15 @@ export function VariableRoyalGrandeSection() {
 
   return (
     <section
+      ref={sectionRef}
       id="variable"
-      data-orb-tone="cobalt"
       className="bg-[#0044ff] text-white border-b border-white/20 scroll-mt-16 relative overflow-hidden"
     >
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-20 sm:py-28">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10 border-b border-white/20">
           <div>
             <span className="font-mono-tech text-xs text-white/75 block mb-3">
-              VARIABLE FONT ENGINE · 2-AXIS CONTINUOUS INTERPOLATION
+              SCROLL-DRIVEN VARIABLE FONT · 2-AXIS CONTINUOUS INTERPOLATION
             </span>
             <h2 className="text-4xl sm:text-5xl lg:text-6xl font-medium tracking-[-0.035em] leading-[1.02] text-white">
               Royal Grande{' '}
@@ -91,14 +104,14 @@ export function VariableRoyalGrandeSection() {
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setAnimating((a) => !a)}
+              onClick={() => setMode((m) => (m === 'scroll' ? 'wave' : 'scroll'))}
               className="inline-flex items-center gap-2 h-10 px-4 border border-white/35 bg-white/10 hover:bg-white hover:text-[#0044ff] text-xs font-mono-tech transition-colors cursor-pointer"
             >
-              {animating ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              <span>{animating ? 'Pause Motion' : 'Animate 2 Axes'}</span>
+              {mode === 'wave' ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+              <span>{mode === 'scroll' ? 'Mode: Scroll-Driven' : mode === 'wave' ? 'Mode: Auto-Wave' : 'Resume Scroll'}</span>
             </button>
 
             <a
@@ -114,7 +127,6 @@ export function VariableRoyalGrandeSection() {
         </div>
 
         <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          {/* Left: Full-Width Live Variable Typography Canvas */}
           <div className="lg:col-span-8 border border-white/25 bg-[#0036cc]/60 p-6 sm:p-10 flex flex-col justify-between min-h-[300px] sm:min-h-[370px]">
             <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-xs text-white/70">
               <span>wght: {wght}</span>
@@ -156,7 +168,7 @@ export function VariableRoyalGrandeSection() {
                   max={950}
                   value={wght}
                   onChange={(e) => {
-                    setAnimating(false)
+                    setMode('manual')
                     setWght(Number(e.target.value))
                   }}
                   className="w-full accent-white cursor-pointer"
@@ -175,7 +187,7 @@ export function VariableRoyalGrandeSection() {
                   step={0.1}
                   value={slnt}
                   onChange={(e) => {
-                    setAnimating(false)
+                    setMode('manual')
                     setSlnt(Number(e.target.value))
                   }}
                   className="w-full accent-white cursor-pointer"
@@ -184,7 +196,6 @@ export function VariableRoyalGrandeSection() {
             </div>
           </div>
 
-          {/* Right: Interactive 2D XY Variable Axis Pad */}
           <div className="lg:col-span-4 border border-white/25 bg-[#0036cc]/40 p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between font-mono-tech text-xs text-white/75 mb-3">
               <span>2D AXIS DESIGN SPACE</span>
@@ -196,7 +207,7 @@ export function VariableRoyalGrandeSection() {
               onPointerDown={(e) => {
                 e.currentTarget.setPointerCapture(e.pointerId)
                 draggingRef.current = true
-                setAnimating(false)
+                setMode('manual')
                 updateFromPad(e.clientX, e.clientY)
               }}
               onPointerMove={(e) => {
@@ -247,7 +258,7 @@ export function VariableRoyalGrandeSection() {
             </div>
 
             <p className="mt-3 font-mono-tech text-[11px] text-white/75">
-              X: Weight 100–950 · Y: Slant 0°–8°
+              Scroll to scrub axes · or drag pad directly
             </p>
           </div>
         </div>
