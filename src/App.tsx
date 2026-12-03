@@ -277,7 +277,7 @@ export default function App() {
         </div>
       )}
 
-      <main id="top" className="relative z-10">
+      <main id="top" className="relative">
         {/* HERO — Optical-Hover Headline + Real Kovanov Shape-Based OpenType Node Editor */}
         <section className="border-b border-[var(--rule)]">
           <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-12 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">

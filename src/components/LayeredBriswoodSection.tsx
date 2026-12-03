@@ -207,7 +207,7 @@ export function LayeredBriswoodSection() {
         {/* Main Inline Isometric Container */}
         <div
           ref={stageBoxRef}
-          className="mt-10 border border-black/20 bg-[#0d0d0c] overflow-hidden shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)]"
+          className="relative z-[20] mt-10 border border-black/20 bg-[#0d0d0c] overflow-hidden shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)]"
         >
           {/* Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-white/15 bg-[#0d0d0c]">

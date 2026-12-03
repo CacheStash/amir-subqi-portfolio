@@ -126,8 +126,8 @@ export function VariableRoyalGrandeSection() {
           </div>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          <div className="lg:col-span-8 border border-white/25 bg-[#0036cc]/60 p-6 sm:p-10 flex flex-col justify-between min-h-[300px] sm:min-h-[370px]">
+        <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch relative z-[20]">
+          <div className="lg:col-span-8 border border-white/25 bg-[#0036cc] p-6 sm:p-10 flex flex-col justify-between min-h-[300px] sm:min-h-[370px]">
             <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-xs text-white/70">
               <span>wght: {wght}</span>
               <span>slnt: {slnt.toFixed(1)}°</span>
@@ -196,7 +196,7 @@ export function VariableRoyalGrandeSection() {
             </div>
           </div>
 
-          <div className="lg:col-span-4 border border-white/25 bg-[#0036cc]/40 p-5 flex flex-col justify-between">
+          <div className="lg:col-span-4 border border-white/25 bg-[#0031ba] p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between font-mono-tech text-xs text-white/75 mb-3">
               <span>2D AXIS DESIGN SPACE</span>
               <span>DRAG / TOUCH</span>
