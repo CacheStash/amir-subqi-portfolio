@@ -158,6 +158,14 @@ export function ScrollConstellation({ dark }: { dark: boolean }) {
       const accentRgb = isDark ? 'rgba(92, 150, 255,' : 'rgba(0, 68, 255,'
       const sparkRgb = isDark ? 'rgba(220, 236, 255,' : 'rgba(0, 68, 255,'
 
+      // Read live vertical bounds of colored sections so constellation adapts per-element
+      const orangeRect = document.getElementById('layered')?.getBoundingClientRect()
+      const blueRect = document.getElementById('variable')?.getBoundingClientRect()
+      const inOrange = (y: number) =>
+        Boolean(orangeRect && y >= orangeRect.top && y <= orangeRect.bottom)
+      const inBlue = (y: number) =>
+        Boolean(blueRect && y >= blueRect.top && y <= blueRect.bottom)
+
       // Compute gently drifting world-space positions & decay random scroll glows
       const coords = WORLD_CONSTELLATION.nodes.map((n) => {
         if (n.glow > 0.005) {
@@ -177,7 +185,7 @@ export function ScrollConstellation({ dark }: { dark: boolean }) {
       })
 
       // 1. Draw always-visible overlapping polygon edges
-      ctx.lineWidth = 0.85
+      ctx.lineWidth = 0.9
       for (const edge of WORLD_CONSTELLATION.edges) {
         const a = coords[edge.a]
         const b = coords[edge.b]
@@ -192,12 +200,23 @@ export function ScrollConstellation({ dark }: { dark: boolean }) {
         const pDist = Math.hypot(mx - pointerX, my - pointerY)
         const nearBoost = pDist < 160 ? (1 - pDist / 160) * 0.16 : 0
 
-        const depthScale = na.parallax > 0.7 ? 1 : 0.62
-        const alpha = ((isDark ? 0.12 : 0.08) + edgeGlow * 0.22 + nearBoost) * depthScale
-        ctx.strokeStyle =
-          edgeGlow > 0.15 || nearBoost > 0.04
-            ? `${accentRgb}${Math.min(0.45, alpha).toFixed(3)})`
-            : `${lineBase}${alpha.toFixed(3)})`
+        const depthScale = na.parallax > 0.7 ? 1 : 0.65
+        const onOrange = inOrange(my)
+        const onBlue = inBlue(my)
+
+        if (onOrange) {
+          const alpha = (0.24 + edgeGlow * 0.34 + nearBoost) * depthScale
+          ctx.strokeStyle = `rgba(255, 244, 224, ${Math.min(0.65, alpha).toFixed(3)})`
+        } else if (onBlue) {
+          const alpha = (0.22 + edgeGlow * 0.32 + nearBoost) * depthScale
+          ctx.strokeStyle = `rgba(225, 240, 255, ${Math.min(0.6, alpha).toFixed(3)})`
+        } else {
+          const alpha = ((isDark ? 0.12 : 0.08) + edgeGlow * 0.22 + nearBoost) * depthScale
+          ctx.strokeStyle =
+            edgeGlow > 0.15 || nearBoost > 0.04
+              ? `${accentRgb}${Math.min(0.45, alpha).toFixed(3)})`
+              : `${lineBase}${alpha.toFixed(3)})`
+        }
 
         ctx.beginPath()
         ctx.moveTo(a.x, a.y)
@@ -213,14 +232,24 @@ export function ScrollConstellation({ dark }: { dark: boolean }) {
 
         const pDist = Math.hypot(c.x - pointerX, c.y - pointerY)
         const nearBoost = pDist < 150 ? (1 - pDist / 150) * 0.28 : 0
-        const depthScale = n.parallax > 0.7 ? 1 : 0.68
+        const depthScale = n.parallax > 0.7 ? 1 : 0.7
+        const onOrange = inOrange(c.y)
+        const onBlue = inBlue(c.y)
 
         // Soft outer halo when randomly ignited by scrolling
         if (n.glow > 0.04) {
           const haloR = (10 + n.glow * 14) * depthScale
           const grad = ctx.createRadialGradient(c.x, c.y, 0.5, c.x, c.y, haloR)
-          grad.addColorStop(0, `${sparkRgb}${(n.glow * (isDark ? 0.65 : 0.42)).toFixed(3)})`)
-          grad.addColorStop(0.45, `${accentRgb}${(n.glow * 0.28).toFixed(3)})`)
+          if (onOrange) {
+            grad.addColorStop(0, `rgba(255, 252, 238, ${(n.glow * 0.85).toFixed(3)})`)
+            grad.addColorStop(0.45, `rgba(255, 224, 160, ${(n.glow * 0.38).toFixed(3)})`)
+          } else if (onBlue) {
+            grad.addColorStop(0, `rgba(240, 248, 255, ${(n.glow * 0.85).toFixed(3)})`)
+            grad.addColorStop(0.45, `rgba(170, 220, 255, ${(n.glow * 0.38).toFixed(3)})`)
+          } else {
+            grad.addColorStop(0, `${sparkRgb}${(n.glow * (isDark ? 0.65 : 0.42)).toFixed(3)})`)
+            grad.addColorStop(0.45, `${accentRgb}${(n.glow * 0.28).toFixed(3)})`)
+          }
           grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
           ctx.fillStyle = grad
           ctx.beginPath()
@@ -228,15 +257,22 @@ export function ScrollConstellation({ dark }: { dark: boolean }) {
           ctx.fill()
         }
 
-        const baseAlpha = isDark ? (n.isPrimary ? 0.34 : 0.2) : n.isPrimary ? 0.24 : 0.14
-        const alpha = (baseAlpha + n.glow * 0.62 + nearBoost) * depthScale
-
-        ctx.fillStyle =
-          n.glow > 0.18
-            ? `${sparkRgb}${Math.min(0.95, alpha).toFixed(3)})`
-            : n.isPrimary || nearBoost > 0.05
-              ? `${accentRgb}${Math.min(0.65, alpha).toFixed(3)})`
-              : `${lineBase}${Math.min(0.5, alpha).toFixed(3)})`
+        if (onOrange) {
+          const alpha = ((n.isPrimary ? 0.56 : 0.36) + n.glow * 0.5 + nearBoost) * depthScale
+          ctx.fillStyle = `rgba(255, 248, 232, ${Math.min(0.96, alpha).toFixed(3)})`
+        } else if (onBlue) {
+          const alpha = ((n.isPrimary ? 0.52 : 0.34) + n.glow * 0.5 + nearBoost) * depthScale
+          ctx.fillStyle = `rgba(232, 244, 255, ${Math.min(0.95, alpha).toFixed(3)})`
+        } else {
+          const baseAlpha = isDark ? (n.isPrimary ? 0.34 : 0.2) : n.isPrimary ? 0.24 : 0.14
+          const alpha = (baseAlpha + n.glow * 0.62 + nearBoost) * depthScale
+          ctx.fillStyle =
+            n.glow > 0.18
+              ? `${sparkRgb}${Math.min(0.95, alpha).toFixed(3)})`
+              : n.isPrimary || nearBoost > 0.05
+                ? `${accentRgb}${Math.min(0.65, alpha).toFixed(3)})`
+                : `${lineBase}${Math.min(0.5, alpha).toFixed(3)})`
+        }
 
         ctx.beginPath()
         ctx.arc(c.x, c.y, (n.r + n.glow * 1.9 + nearBoost * 1.1) * depthScale, 0, Math.PI * 2)
